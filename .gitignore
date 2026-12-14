@@ -1,0 +1,38 @@
+# ─────────────────────────────────────────────────────────────
+# 這個 repo 只上傳「部署到 GitHub Pages 用的程式」。
+# 做法：先忽略全部，再只把部署要用的東西加回來（白名單）。
+#
+# 會上傳：
+#   .gitignore           本檔
+#   site/                網頁本身（GitHub Pages 發布的內容）
+#   .github/workflows/   把 site/ 部署到 GitHub Pages 的 Actions 設定（先跑測試再部署）
+#   tests/               自動測試（會上傳，但不會發布成網頁）
+#   package.json、package-lock.json  測試工具設定
+#
+# 不上傳（只留在本機，給 agent／需求整理用）：
+#   requirements/  需求包
+#   prototypes/    Lo-fi 畫面
+#   dashboard/     需求包儀表板與快照
+#   docs/          訪談紀錄、docs/agents/ 技能設定、ADR
+#   GLOSSARY.md    術語表
+#   CLAUDE.md      agent 說明
+#   .claude/       Claude Code 設定
+#   以及其他所有沒有列在下面白名單的檔案
+#
+# 要新增可上傳的東西，請在下方用「!」加回來，並在上面的清單註記。
+# ─────────────────────────────────────────────────────────────
+
+# 1. 忽略全部
+/*
+
+# 2. 白名單：部署用
+!/.gitignore
+!/site/
+!/.github/
+/.github/*
+!/.github/workflows/
+
+# 3. 白名單：測試用（上傳但不發布；GitHub Pages 只發布 site/）
+!/tests/
+!/package.json
+!/package-lock.json
