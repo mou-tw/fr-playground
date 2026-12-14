@@ -31,6 +31,7 @@ export function createPractice({ random, speaker }) {
   function newQuestion() {
     const month = Math.floor(random() * 12) + 1;
     const day = Math.floor(random() * DAYS_IN_MONTH[month - 1]) + 1;
+    if (question && question.day === day && question.month === month) return newQuestion();
     question = { day, month };
   }
 
@@ -44,6 +45,8 @@ export function createPractice({ random, speaker }) {
       canPlay: speaker.hasFrenchVoice(),
       canCheck: !checked,
       inputsEnabled: !checked,
+      canNext: checked,
+      nextHint: checked ? '按「下一題」繼續' : '先對答案才能換下一題',
     };
   }
 
@@ -57,6 +60,14 @@ export function createPractice({ random, speaker }) {
         speaker.stop();
         speaker.speak(frenchText(question), 'normal');
       }
+      return view();
+    },
+    next() {
+      if (!result) return view();
+      speaker.stop();
+      result = null;
+      error = null;
+      newQuestion();
       return view();
     },
     check(day, month) {

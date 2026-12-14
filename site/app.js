@@ -14,6 +14,8 @@ function render(view) {
   $('error').textContent = view.error?.message ?? '';
   $('day').classList.toggle('invalid', !!view.error?.fields.includes('day'));
   $('month').classList.toggle('invalid', !!view.error?.fields.includes('month'));
+  $('next').disabled = !view.canNext;
+  $('next-hint').textContent = view.nextHint;
   const r = view.result;
   $('result').hidden = !r;
   if (r) {
@@ -32,4 +34,13 @@ $('answer').addEventListener('submit', (e) => {
   const day = $('day').value === '' ? null : Number($('day').value);
   const month = $('month').value === '' ? null : Number($('month').value);
   render((current = practice.check(day, month)));
+});
+const goNext = () => {
+  render((current = practice.next()));
+  $('day').value = '';
+  $('month').value = '';
+};
+$('next').addEventListener('click', goNext);
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && current.canNext && e.target.id !== 'next') { e.preventDefault(); goNext(); }
 });
