@@ -71,3 +71,14 @@ test('playback failure shows retry message, cleared by the next play', () => {
   assert.equal(failed.canPlay, true);
   assert.equal(practice.play().playError, null);
 });
+
+test('「下一題」 stops playback and clears 「播放中…」 (US-003)', () => {
+  const { practice, speaker } = practiceOn(14, 7);
+  practice.play();
+  practice.check(1, 1);
+  const before = speaker.calls.length;
+  const view = practice.next();
+  assert.deepEqual(speaker.calls.slice(before), [{ type: 'stop' }]);
+  assert.equal(view.playing, false);
+  assert.equal(view.playStatus, null);
+});
