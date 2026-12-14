@@ -1,0 +1,35 @@
+// SCR-001 thin renderer: turns user input into Practice actions and draws the returned view state.
+import { createPractice } from './practice.js';
+import { createBrowserSpeaker } from './browser-speaker.js';
+
+const $ = (id) => document.getElementById(id);
+const practice = createPractice({ random: Math.random, speaker: createBrowserSpeaker() });
+
+function render(view) {
+  $('score').textContent = `本次：答對 ${view.score.correct}／${view.score.answered} 題`;
+  $('play').disabled = !view.canPlay;
+  $('voice-error').hidden = view.canPlay;
+  $('check').disabled = !view.canCheck;
+  $('day').disabled = $('month').disabled = !view.inputsEnabled;
+  $('error').textContent = view.error?.message ?? '';
+  $('day').classList.toggle('invalid', !!view.error?.fields.includes('day'));
+  $('month').classList.toggle('invalid', !!view.error?.fields.includes('month'));
+  const r = view.result;
+  $('result').hidden = !r;
+  if (r) {
+    $('result-message').textContent = r.message;
+    $('result-correct').textContent = r.isCorrect ? `${r.correctDate}　${r.textFr}` : `正確答案：${r.correctDate}（${r.textFr}）`;
+    $('result-mine').textContent = r.yourAnswer ? `你的答案：${r.yourAnswer}` : '';
+  }
+}
+
+let current = practice.start();
+render(current);
+speechSynthesis?.addEventListener?.('voiceschanged', () => render(current));
+$('play').addEventListener('click', () => render((current = practice.play())));
+$('answer').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const day = $('day').value === '' ? null : Number($('day').value);
+  const month = $('month').value === '' ? null : Number($('month').value);
+  render((current = practice.check(day, month)));
+});

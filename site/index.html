@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>日期聽力練習</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>日期聽力練習</h1>
+    <p id="score"></p>
+    <p>按 ▶ 播放 聽題目，再填寫你聽到的日期</p>
+    <button id="play" type="button">▶ 播放</button>
+    <p id="voice-error" role="alert" hidden>你的瀏覽器沒有法文語音，請改用 Chrome、Edge 或 Safari</p>
+    <form id="answer" novalidate>
+      <label>日 <input id="day" type="number" inputmode="numeric" min="1" max="31"></label>
+      <label>月
+        <select id="month">
+          <option value="">未選</option>
+          <option value="1">1 月</option><option value="2">2 月</option><option value="3">3 月</option>
+          <option value="4">4 月</option><option value="5">5 月</option><option value="6">6 月</option>
+          <option value="7">7 月</option><option value="8">8 月</option><option value="9">9 月</option>
+          <option value="10">10 月</option><option value="11">11 月</option><option value="12">12 月</option>
+        </select>
+      </label>
+      <p id="error" role="alert"></p>
+      <button id="check" type="submit">對答案</button>
+    </form>
+    <section id="result" aria-live="polite" hidden>
+      <p id="result-message"></p>
+      <p id="result-correct"></p>
+      <p id="result-mine"></p>
+    </section>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

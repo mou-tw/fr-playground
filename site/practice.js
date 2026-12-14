@@ -1,0 +1,91 @@
+// 「練習」(Practice) module: all rules of one practice session.
+// Actions in, view state out. No DOM, no direct browser speech.
+// createPractice({ random: () => number in [0,1), speaker: { speak(text, rate), stop(), hasFrenchVoice() } })
+
+const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août',
+  'septembre', 'octobre', 'novembre', 'décembre'];
+const DAYS_IN_MONTH = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+const UNITS = ['', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix',
+  'onze', 'douze', 'treize', 'quatorze', 'quinze', 'seize', 'dix-sept', 'dix-huit', 'dix-neuf'];
+
+function dayWord(day) {
+  if (day === 1) return 'premier';
+  if (day < 20) return UNITS[day];
+  const tens = day < 30 ? 'vingt' : 'trente';
+  const unit = day % 10;
+  if (unit === 0) return tens;
+  if (unit === 1) return `${tens} et un`;
+  return `${tens}-${UNITS[unit]}`;
+}
+
+const frenchText = ({ day, month }) => `le ${dayWord(day)} ${MONTHS[month - 1]}`;
+const chineseDate = (day, month) => `${month} 月 ${day} 日`;
+const isBlank = (v) => v === null || v === undefined || v === '' || Number.isNaN(v);
+
+export function createPractice({ random, speaker }) {
+  let question = null;
+  let result = null;
+  let error = null;
+  const score = { correct: 0, answered: 0 };
+
+  function newQuestion() {
+    const month = Math.floor(random() * 12) + 1;
+    const day = Math.floor(random() * DAYS_IN_MONTH[month - 1]) + 1;
+    question = { day, month };
+  }
+
+  function view() {
+    const checked = result !== null;
+    return {
+      phase: checked ? 'checked' : 'answering',
+      score: { ...score },
+      error,
+      result,
+      canPlay: speaker.hasFrenchVoice(),
+      canCheck: !checked,
+      inputsEnabled: !checked,
+    };
+  }
+
+  return {
+    start() {
+      newQuestion();
+      return view();
+    },
+    play() {
+      if (speaker.hasFrenchVoice()) {
+        speaker.stop();
+        speaker.speak(frenchText(question), 'normal');
+      }
+      return view();
+    },
+    check(day, month) {
+      if (result) return view();
+      const missing = [];
+      if (isBlank(day)) missing.push('day');
+      if (isBlank(month)) missing.push('month');
+      if (missing.length) {
+        error = { fields: missing, message: '請填寫日期和月份' };
+        return view();
+      }
+      day = Number(day);
+      month = Number(month);
+      if (!Number.isInteger(day) || day < 1 || day > 31) {
+        error = { fields: ['day'], message: '日要填 1～31' };
+        return view();
+      }
+      error = null;
+      const isCorrect = day === question.day && month === question.month;
+      score.answered += 1;
+      if (isCorrect) score.correct += 1;
+      result = {
+        isCorrect,
+        message: isCorrect ? '答對了！' : '答錯了',
+        correctDate: chineseDate(question.day, question.month),
+        textFr: frenchText(question),
+        yourAnswer: isCorrect ? null : chineseDate(day, month),
+      };
+      return view();
+    },
+  };
+}
