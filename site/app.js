@@ -30,6 +30,7 @@ function render(view) {
     $('result-message').textContent = r.message;
     $('result-correct').textContent = r.isCorrect ? `${r.correctDate}　${r.textFr}` : `正確答案：${r.correctDate}（${r.textFr}）`;
     $('result-mine').textContent = r.yourAnswer ? `你的答案：${r.yourAnswer}` : '';
+    $('result-notes').replaceChildren(...r.patternNotes.map((n) => Object.assign(document.createElement('li'), { textContent: n })));
   }
 }
 

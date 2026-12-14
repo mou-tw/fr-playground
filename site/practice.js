@@ -19,6 +19,37 @@ function dayWord(day) {
 }
 
 const frenchText = ({ day, month }) => `le ${dayWord(day)} ${MONTHS[month - 1]}`;
+
+// Sentence patterns (LST-002, BR-004, A-019): 'liaison' | 'keepLe' | 'normal'.
+const LIAISON_DAYS = [2, 3, 6, 10, 20, 21, 22, 23, 26, 31];
+const VOWEL_MONTHS = [4, 8, 10]; // avril, août, octobre
+export function sentencePattern({ day, month }) {
+  if (day === 8 || day === 11) return 'keepLe';
+  if (LIAISON_DAYS.includes(day) && VOWEL_MONTHS.includes(month)) return 'liaison';
+  return 'normal';
+}
+const markedText = (q) => (sentencePattern(q) === 'liaison'
+  ? `le ${dayWord(q.day)}‿${MONTHS[q.month - 1]}` : frenchText(q));
+function patternNotes(q) {
+  const pattern = sentencePattern(q);
+  if (pattern === 'liaison') return ['這題有連音', '‿ 表示連音'];
+  if (pattern === 'keepLe') return ['這題有不省略的念法', `${dayWord(q.day)} 前面的 le 不省略`];
+  return [];
+}
+
+// All valid dates, grouped: special (liaison + keepLe) vs normal.
+const ALL_DATES = MONTHS.flatMap((_, m) =>
+  Array.from({ length: DAYS_IN_MONTH[m] }, (__, d) => ({ day: d + 1, month: m + 1 })));
+export const SPECIAL_DATES = ALL_DATES.filter((q) => sentencePattern(q) !== 'normal');
+export const NORMAL_DATES = ALL_DATES.filter((q) => sentencePattern(q) === 'normal');
+export const SPECIAL_SHARE = 1 / 3;
+
+// One draw: r1 decides the pool (special if r1 < 1/3, or always when specialOnly), r2 picks in it.
+function drawDate(random, specialOnly = false) {
+  const special = random() < SPECIAL_SHARE || specialOnly;
+  const pool = special ? SPECIAL_DATES : NORMAL_DATES;
+  return pool[Math.floor(random() * pool.length)];
+}
 const chineseDate = (day, month) => `${month} 月 ${day} 日`;
 const isBlank = (v) => v === null || v === undefined || v === '' || Number.isNaN(v);
 
@@ -33,8 +64,7 @@ export function createPractice({ random, speaker }) {
   let playError = null;
 
   function newQuestion() {
-    const month = Math.floor(random() * 12) + 1;
-    const day = Math.floor(random() * DAYS_IN_MONTH[month - 1]) + 1;
+    const { day, month } = drawDate(random);
     if (question && question.day === day && question.month === month) return newQuestion();
     question = { day, month };
   }
@@ -125,7 +155,9 @@ export function createPractice({ random, speaker }) {
         isCorrect,
         message: isCorrect ? '答對了！' : '答錯了',
         correctDate: chineseDate(question.day, question.month),
-        textFr: frenchText(question),
+        textFr: markedText(question),
+        pattern: sentencePattern(question),
+        patternNotes: patternNotes(question),
         yourAnswer: isCorrect ? null : chineseDate(day, month),
       };
       return view();

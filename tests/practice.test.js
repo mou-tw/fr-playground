@@ -74,7 +74,7 @@ test('correct day and month is correct, shows date and French text (US-001-A2)',
   const view = practice.check(14, 7);
   assert.equal(view.phase, 'checked');
   assert.deepEqual(view.result, {
-    isCorrect: true, message: '答對了！', correctDate: '7 月 14 日', textFr: 'le quatorze juillet', yourAnswer: null,
+    isCorrect: true, message: '答對了！', correctDate: '7 月 14 日', textFr: 'le quatorze juillet', pattern: 'normal', patternNotes: [], yourAnswer: null,
   });
   assert.deepEqual(view.score, { correct: 1, answered: 1 });
   assert.equal(view.inputsEnabled, false);
@@ -86,7 +86,7 @@ test('wrong month is wrong, shows correct answer and my answer (US-001-A3)', () 
   practice.start();
   const view = practice.check(14, 6);
   assert.deepEqual(view.result, {
-    isCorrect: false, message: '答錯了', correctDate: '7 月 14 日', textFr: 'le quatorze juillet', yourAnswer: '6 月 14 日',
+    isCorrect: false, message: '答錯了', correctDate: '7 月 14 日', textFr: 'le quatorze juillet', pattern: 'normal', patternNotes: [], yourAnswer: '6 月 14 日',
   });
   assert.deepEqual(view.score, { correct: 0, answered: 1 });
 });
