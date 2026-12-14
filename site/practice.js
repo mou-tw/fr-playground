@@ -27,6 +27,10 @@ export function createPractice({ random, speaker }) {
   let result = null;
   let error = null;
   const score = { correct: 0, answered: 0 };
+  let rate = 'normal';
+  let rateNotice = null;
+  let playing = false;
+  let playError = null;
 
   function newQuestion() {
     const month = Math.floor(random() * 12) + 1;
@@ -36,12 +40,19 @@ export function createPractice({ random, speaker }) {
 
   function view() {
     const checked = result !== null;
+    const hasVoice = speaker.hasFrenchVoice();
     return {
       phase: checked ? 'checked' : 'answering',
       score: { ...score },
       error,
       result,
-      canPlay: speaker.hasFrenchVoice(),
+      canPlay: hasVoice,
+      voiceError: hasVoice ? null : '你的瀏覽器沒有法文語音，請改用 Chrome、Edge 或 Safari',
+      rate,
+      rateNotice,
+      playing,
+      playStatus: playing ? '播放中…' : null,
+      playError,
       canCheck: !checked,
       inputsEnabled: !checked,
     };
@@ -55,8 +66,27 @@ export function createPractice({ random, speaker }) {
     play() {
       if (speaker.hasFrenchVoice()) {
         speaker.stop();
-        speaker.speak(frenchText(question), 'normal');
+        speaker.speak(frenchText(question), rate);
+        playing = true;
+        playError = null;
+        rateNotice = null;
       }
+      return view();
+    },
+    setRate(newRate) {
+      if (newRate !== rate) {
+        rate = newRate;
+        rateNotice = rate === 'slow' ? '再按 ▶ 播放才會用慢速' : '再按 ▶ 播放才會用正常速度';
+      }
+      return view();
+    },
+    playbackEnded() {
+      playing = false;
+      return view();
+    },
+    playbackFailed() {
+      playing = false;
+      playError = '播放失敗，請再按一次 ▶ 播放';
       return view();
     },
     check(day, month) {

@@ -1,0 +1,73 @@
+// Ticket #3: replay, speed and playback states, through the Practice module's public interface.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createPractice } from '../site/practice.js';
+import { fakeRandom, fakeSpeaker, pickDate } from './helpers.js';
+
+function practiceOn(day, month, opts) {
+  const speaker = fakeSpeaker(opts);
+  const practice = createPractice({ random: fakeRandom(pickDate(day, month)), speaker });
+  practice.start();
+  return { practice, speaker };
+}
+const speaks = (speaker) => speaker.calls.filter((c) => c.type === 'speak');
+
+test('same question can be replayed any number of times, also after checking (US-002-A1)', () => {
+  const { practice, speaker } = practiceOn(14, 7);
+  for (let i = 0; i < 5; i++) { practice.play(); practice.playbackEnded(); }
+  const view = practice.check(1, 1);
+  assert.equal(view.canPlay, true);
+  practice.play();
+  assert.equal(speaks(speaker).length, 6);
+  assert.ok(speaks(speaker).every((c) => c.text === 'le quatorze juillet'));
+});
+
+test('playing while playing stops first and restarts; shows 「播放中…」 (US-002-A3)', () => {
+  const { practice, speaker } = practiceOn(14, 7);
+  assert.equal(practice.play().playing, true);
+  const view = practice.play();
+  assert.deepEqual(speaker.calls.map((c) => c.type), ['stop', 'speak', 'stop', 'speak']);
+  assert.equal(view.playing, true);
+  assert.equal(view.playStatus, '播放中…');
+  const ended = practice.playbackEnded();
+  assert.equal(ended.playing, false);
+  assert.equal(ended.playStatus, null);
+});
+
+test('rate defaults to normal; slow applies on the next play with a notice (US-002-A2, LST-003)', () => {
+  const { practice, speaker } = practiceOn(14, 7);
+  assert.equal(practice.play().rate, 'normal');
+  const view = practice.setRate('slow');
+  assert.equal(view.rate, 'slow');
+  assert.equal(view.rateNotice, '再按 ▶ 播放才會用慢速');
+  assert.equal(speaks(speaker).length, 1);
+  const played = practice.play();
+  assert.equal(speaks(speaker)[1].rate, 'slow');
+  assert.equal(played.rateNotice, null);
+  assert.equal(practice.setRate('normal').rateNotice, '再按 ▶ 播放才會用正常速度');
+  practice.play();
+  assert.equal(speaks(speaker)[2].rate, 'normal');
+});
+
+test('no French voice: message shown and play disabled (US-001-A6, BR-005)', () => {
+  const { practice, speaker } = practiceOn(14, 7, { hasFrench: false });
+  const view = practice.play();
+  assert.equal(view.canPlay, false);
+  assert.equal(view.voiceError, '你的瀏覽器沒有法文語音，請改用 Chrome、Edge 或 Safari');
+  assert.equal(speaks(speaker).length, 0);
+});
+
+test('with a French voice there is no voice error', () => {
+  const { practice } = practiceOn(14, 7);
+  assert.equal(practice.play().voiceError, null);
+});
+
+test('playback failure shows retry message, cleared by the next play', () => {
+  const { practice } = practiceOn(14, 7);
+  practice.play();
+  const failed = practice.playbackFailed();
+  assert.equal(failed.playing, false);
+  assert.equal(failed.playError, '播放失敗，請再按一次 ▶ 播放');
+  assert.equal(failed.canPlay, true);
+  assert.equal(practice.play().playError, null);
+});

@@ -12,7 +12,15 @@
     <p id="score"></p>
     <p>按 ▶ 播放 聽題目，再填寫你聽到的日期</p>
     <button id="play" type="button">▶ 播放</button>
-    <p id="voice-error" role="alert" hidden>你的瀏覽器沒有法文語音，請改用 Chrome、Edge 或 Safari</p>
+    <fieldset id="rate">
+      <legend>語速</legend>
+      <label><input type="radio" name="rate" value="normal" checked> 正常</label>
+      <label><input type="radio" name="rate" value="slow"> 慢</label>
+    </fieldset>
+    <p id="play-status" aria-live="polite"></p>
+    <p id="rate-notice" aria-live="polite"></p>
+    <p id="voice-error" role="alert"></p>
+    <p id="play-error" role="alert"></p>
     <form id="answer" novalidate>
       <label>日 <input id="day" type="number" inputmode="numeric" min="1" max="31"></label>
       <label>月

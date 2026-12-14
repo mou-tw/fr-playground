@@ -3,12 +3,20 @@ import { createPractice } from './practice.js';
 import { createBrowserSpeaker } from './browser-speaker.js';
 
 const $ = (id) => document.getElementById(id);
-const practice = createPractice({ random: Math.random, speaker: createBrowserSpeaker() });
+const speaker = createBrowserSpeaker({
+  onEnd: () => render((current = practice.playbackEnded())),
+  onError: () => render((current = practice.playbackFailed())),
+});
+const practice = createPractice({ random: Math.random, speaker });
 
 function render(view) {
   $('score').textContent = `本次：答對 ${view.score.correct}／${view.score.answered} 題`;
   $('play').disabled = !view.canPlay;
-  $('voice-error').hidden = view.canPlay;
+  $('voice-error').textContent = view.voiceError ?? '';
+  $('play-error').textContent = view.playError ?? '';
+  $('play-status').textContent = view.playStatus ?? '';
+  $('rate-notice').textContent = view.rateNotice ?? '';
+  document.querySelector(`input[name="rate"][value="${view.rate}"]`).checked = true;
   $('check').disabled = !view.canCheck;
   $('day').disabled = $('month').disabled = !view.inputsEnabled;
   $('error').textContent = view.error?.message ?? '';
@@ -27,6 +35,7 @@ let current = practice.start();
 render(current);
 speechSynthesis?.addEventListener?.('voiceschanged', () => render(current));
 $('play').addEventListener('click', () => render((current = practice.play())));
+$('rate').addEventListener('change', (e) => render((current = practice.setRate(e.target.value))));
 $('answer').addEventListener('submit', (e) => {
   e.preventDefault();
   const day = $('day').value === '' ? null : Number($('day').value);
