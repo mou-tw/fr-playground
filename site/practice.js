@@ -62,9 +62,12 @@ export function createPractice({ random, speaker }) {
   let rateNotice = null;
   let playing = false;
   let playError = null;
+  let specialOnly = false;
+  let specialOnlyNotice = null;
+  let resetInputs = false;
 
   function newQuestion() {
-    const { day, month } = drawDate(random);
+    const { day, month } = drawDate(random, specialOnly);
     if (question && question.day === day && question.month === month) return newQuestion();
     question = { day, month };
   }
@@ -72,7 +75,12 @@ export function createPractice({ random, speaker }) {
   function view() {
     const checked = result !== null;
     const hasVoice = speaker.hasFrenchVoice();
+    const reset = resetInputs;
+    resetInputs = false;
     return {
+      specialOnly,
+      specialOnlyNotice,
+      resetInputs: reset,
       phase: checked ? 'checked' : 'answering',
       score: { ...score },
       error,
@@ -113,6 +121,21 @@ export function createPractice({ random, speaker }) {
       }
       return view();
     },
+    setSpecialOnly(on) {
+      on = Boolean(on);
+      if (on === specialOnly) return view();
+      specialOnly = on;
+      if (result) {
+        specialOnlyNotice = '下一題起生效';
+      } else if (on) {
+        speaker.stop();
+        playing = false;
+        error = null;
+        newQuestion();
+        resetInputs = true;
+      }
+      return view();
+    },
     playbackEnded() {
       playing = false;
       return view();
@@ -127,6 +150,7 @@ export function createPractice({ random, speaker }) {
       speaker.stop();
       result = null;
       error = null;
+      specialOnlyNotice = null;
       newQuestion();
       playing = false;
       playError = null;

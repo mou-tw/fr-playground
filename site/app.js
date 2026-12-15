@@ -17,6 +17,9 @@ function render(view) {
   $('play-status').textContent = view.playStatus ?? '';
   $('rate-notice').textContent = view.rateNotice ?? '';
   document.querySelector(`input[name="rate"][value="${view.rate}"]`).checked = true;
+  $('special-only').checked = view.specialOnly;
+  $('special-only-notice').textContent = view.specialOnlyNotice ?? '';
+  if (view.resetInputs) $('day').value = $('month').value = '';
   $('check').disabled = !view.canCheck;
   $('day').disabled = $('month').disabled = !view.inputsEnabled;
   $('error').textContent = view.error?.message ?? '';
@@ -39,6 +42,7 @@ render(current);
 speechSynthesis?.addEventListener?.('voiceschanged', () => render(current));
 $('play').addEventListener('click', () => render((current = practice.play())));
 $('rate').addEventListener('change', (e) => render((current = practice.setRate(e.target.value))));
+$('special-only').addEventListener('change', (e) => render((current = practice.setSpecialOnly(e.target.checked))));
 $('answer').addEventListener('submit', (e) => {
   e.preventDefault();
   const day = $('day').value === '' ? null : Number($('day').value);
