@@ -6,6 +6,8 @@ label { display: inline-block; margin: 0.5rem 0.5rem 0.5rem 0; }
 .invalid { outline: 2px solid #c00; }
 .field-error, #voice-error { color: #c00; }
 #rate { display: inline-block; }
+#question-type { width: fit-content; margin-bottom: 0.5rem; }
+#phone { width: 10rem; }
 button.primary { background: #1a5fb4; color: #fff; border: 1px solid #1a5fb4; font-weight: bold; }
 button.secondary { background: #fff; color: #1a5fb4; border: 1px solid #1a5fb4; }
 button:disabled { opacity: 0.5; }
