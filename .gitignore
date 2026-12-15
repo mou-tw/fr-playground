@@ -8,6 +8,7 @@
 #   .github/workflows/   把 site/ 部署到 GitHub Pages 的 Actions 設定（先跑測試再部署）
 #   tests/               自動測試（會上傳，但不會發布成網頁）
 #   package.json、package-lock.json  測試工具設定
+#   .nvmrc               Node 版本（本機與 CI 共用，避免版本不一致）
 #
 # 不上傳（只留在本機，給 agent／需求整理用）：
 #   requirements/  需求包
@@ -36,3 +37,4 @@
 !/tests/
 !/package.json
 !/package-lock.json
+!/.nvmrc
