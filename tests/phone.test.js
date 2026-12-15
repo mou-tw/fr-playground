@@ -140,3 +140,82 @@ test('a question can be checked only once (US-007-A1)', () => {
   assert.equal(v.result.isCorrect, false);
   assert.deepEqual(v.score, { correct: 0, answered: 1 });
 });
+
+test('switching while playing: speech stops, new 電話號碼題 at once, answer and result cleared, score kept (US-007-A6, SC-025)', () => {
+  const speaker = fakeSpeaker();
+  const random = fakeRandom([...pickDate(14, 7), ...pickDate(5, 5), ...pickPhone('0912345678')]);
+  const practice = createPractice({ random, speaker });
+  practice.start();
+  practice.check(14, 7);
+  const before = practice.next();
+  practice.check(1, 1); // 2nd question answered wrong
+  practice.play();
+  speaker.calls.length = 0;
+  const v = practice.setQuestionType('phone');
+  assert.deepEqual(speaker.calls, [{ type: 'stop' }]);
+  assert.equal(v.questionType, 'phone');
+  assert.equal(v.instruction, '按 ▶ 播放 聽題目，再填寫你聽到的電話號碼');
+  assert.notEqual(v.questionId, before.questionId);
+  assert.equal(v.playing, false);
+  assert.equal(v.playStatus, null);
+  assert.equal(v.result, null);
+  assert.equal(v.error, null);
+  assert.equal(v.phase, 'answering');
+  assert.equal(v.inputsEnabled, true);
+  assert.deepEqual(v.score, { correct: 1, answered: 2 });
+  practice.play();
+  assert.equal(lastSpoken(speaker).text, P1_FR);
+});
+
+test('switching before checking clears a field error (US-007-A6, BR-009)', () => {
+  const p = createPractice({ random: fakeRandom([...pickDate(14, 7), ...pickPhone('0912345678'), ...pickDate(3, 3)]), speaker: fakeSpeaker() });
+  p.start();
+  assert.ok(p.check('', '').error);
+  const v = p.setQuestionType('phone');
+  assert.equal(v.error, null);
+  assert.ok(p.check('').error);
+  const back = p.setQuestionType('date');
+  assert.equal(back.error, null);
+  assert.equal(back.questionType, 'date');
+  assert.equal(p.check(3, 3).result.correctDate, '3 月 3 日');
+});
+
+test('choosing the current 題型 changes nothing (US-007-A6, BR-009)', () => {
+  const { practice, speaker } = phonePractice('0912345678');
+  practice.play();
+  const checked = practice.check('0912345678');
+  speaker.calls.length = 0;
+  const v = practice.setQuestionType('phone');
+  assert.deepEqual(speaker.calls, []);
+  assert.deepEqual(v, checked);
+});
+
+test('score counts both 題型 together (US-007-A6, BR-009)', () => {
+  const random = fakeRandom([...pickDate(14, 7), ...pickPhone('0912345678'), ...pickDate(3, 3)]);
+  const p = createPractice({ random, speaker: fakeSpeaker() });
+  p.start();
+  p.check(14, 7);
+  p.setQuestionType('phone');
+  p.check('0912345679');
+  const v = p.setQuestionType('date');
+  assert.deepEqual(v.score, { correct: 1, answered: 2 });
+  assert.deepEqual(p.check(3, 3).score, { correct: 2, answered: 3 });
+});
+
+test('next 電話號碼題 is never the same number as the previous one (US-007-A1, BR-006)', () => {
+  const { practice } = phonePractice('0912345678', '0912345678', '0987654321');
+  practice.check('0912345678');
+  practice.next();
+  assert.equal(practice.check('0987654321').result.isCorrect, true);
+});
+
+test('drawn numbers are always 09 + 8 digits (BR-006)', () => {
+  const p = createPractice({ random: Math.random, speaker: fakeSpeaker() });
+  p.start();
+  p.setQuestionType('phone');
+  for (let i = 0; i < 300; i++) {
+    const r = p.check('0000000000').result;
+    assert.match(r.correctPhone, /^09\d\d \d{3} \d{3}$/);
+    p.next();
+  }
+});
