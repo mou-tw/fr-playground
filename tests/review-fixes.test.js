@@ -11,7 +11,7 @@ test('no voice error before voices have loaded; shown once loaded (BR-005)', () 
   const p = make({ hasFrench: false });
   const v = p.start();
   assert.equal(v.voiceError, null);
-  assert.equal(v.canPlay, false);
+  assert.equal(v.canPlay, true);
   assert.equal(p.voicesLoaded().voiceError, '你的瀏覽器沒有法文語音，請改用 Chrome、Edge 或 Safari');
 });
 

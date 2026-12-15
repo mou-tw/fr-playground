@@ -49,13 +49,13 @@ test('rate defaults to normal; slow applies on the next play with a notice (US-0
   assert.equal(speaks(speaker)[2].rate, 'normal');
 });
 
-test('no French voice: message shown and play disabled (US-001-A6, BR-005)', () => {
+test('no French voice listed: warning shown but play still tries French (US-001-A6)', () => {
   const { practice, speaker } = practiceOn(14, 7, { hasFrench: false });
   practice.voicesLoaded();
   const view = practice.play();
-  assert.equal(view.canPlay, false);
+  assert.equal(view.canPlay, true);
   assert.equal(view.voiceError, '你的瀏覽器沒有法文語音，請改用 Chrome、Edge 或 Safari');
-  assert.equal(speaks(speaker).length, 0);
+  assert.equal(speaks(speaker).length, 1);
 });
 
 test('with a French voice there is no voice error', () => {

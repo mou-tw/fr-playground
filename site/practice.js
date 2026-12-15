@@ -87,7 +87,7 @@ export function createPractice({ random, speaker }) {
       score: { ...score },
       error,
       result,
-      canPlay: hasVoice,
+      canPlay: true,
       voiceError: hasVoice || !voicesLoaded ? null : '你的瀏覽器沒有法文語音，請改用 Chrome、Edge 或 Safari',
       rate,
       rateNotice,
@@ -107,13 +107,12 @@ export function createPractice({ random, speaker }) {
       return view();
     },
     play() {
-      if (speaker.hasFrenchVoice()) {
-        speaker.stop();
-        speaker.speak(frenchText(question), rate);
-        playing = true;
-        playError = null;
-        rateNotice = null;
-      }
+      // Always try: Chrome can speak French by lang even when getVoices() lists no French voice.
+      speaker.stop();
+      speaker.speak(frenchText(question), rate);
+      playing = true;
+      playError = null;
+      rateNotice = null;
       return view();
     },
     setRate(newRate) {
