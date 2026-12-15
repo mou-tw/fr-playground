@@ -31,3 +31,60 @@ test('播放 reads the 5 段 in French with pauses: P1 (US-007-A7, BR-007)', () 
     text: 'zéro neuf, douze, trente-quatre, cinquante-six, soixante-dix-huit',
   });
 });
+
+test('段 starting with 0, 70–99, 71, 80, 81: P2 (US-007-A7, SC-023)', () => {
+  const { practice, speaker } = phonePractice('0971808107');
+  practice.play();
+  assert.equal(lastSpoken(speaker).text, 'zéro neuf, soixante et onze, quatre-vingts, quatre-vingt-un, zéro sept');
+});
+
+test('00, 97, 99: P3 (US-007-A7, SC-024)', () => {
+  const { practice, speaker } = phonePractice('0900979900');
+  practice.play();
+  assert.equal(lastSpoken(speaker).text, 'zéro neuf, zéro zéro, quatre-vingt-dix-sept, quatre-vingt-dix-neuf, zéro zéro');
+});
+
+test('slow rate also applies to 電話號碼題 (US-007-A7, US-002-A2)', () => {
+  const { practice, speaker } = phonePractice('0912345678');
+  practice.setRate('slow');
+  practice.play();
+  assert.equal(lastSpoken(speaker).rate, 'slow');
+});
+
+test('et un / 60s / 90s / teens read in standard French (US-007-A7, BR-007)', () => {
+  const { practice, speaker } = phonePractice('0921617790', '0991101710');
+  practice.play();
+  assert.equal(lastSpoken(speaker).text, 'zéro neuf, vingt et un, soixante et un, soixante-dix-sept, quatre-vingt-dix');
+  practice.check('0921617790');
+  practice.next();
+  practice.play();
+  assert.equal(lastSpoken(speaker).text, 'zéro neuf, quatre-vingt-onze, dix, dix-sept, dix');
+});
+
+test('blank number: 「請填寫電話號碼」, not judged (US-007-A4, SC-022)', () => {
+  const { practice } = phonePractice('0912345678');
+  for (const blank of ['', '   ', undefined]) {
+    const v = practice.check(blank);
+    assert.deepEqual(v.error, { fields: ['phone'], at: 'phone', message: '請填寫電話號碼' });
+    assert.equal(v.result, null);
+    assert.deepEqual(v.score, { correct: 0, answered: 0 });
+  }
+});
+
+test('characters other than digits and spaces: 「只能填數字」, not judged (US-007-A3, SC-021)', () => {
+  const { practice } = phonePractice('0912345678');
+  const v = practice.check('0912-345-678');
+  assert.deepEqual(v.error, { fields: ['phone'], at: 'phone', message: '只能填數字' });
+  assert.equal(v.result, null);
+  assert.deepEqual(v.score, { correct: 0, answered: 0 });
+});
+
+test('not 10 digits (too few or too many): 「請填 10 碼數字」, not judged (US-007-A2, SC-020)', () => {
+  const { practice } = phonePractice('0912345678');
+  for (const answer of ['09123456', '09123456789', '0912 345 67']) {
+    const v = practice.check(answer);
+    assert.deepEqual(v.error, { fields: ['phone'], at: 'phone', message: '請填 10 碼數字' });
+    assert.equal(v.result, null);
+    assert.deepEqual(v.score, { correct: 0, answered: 0 });
+  }
+});

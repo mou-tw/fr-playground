@@ -111,6 +111,25 @@ export function createPractice({ random, speaker }) {
     questionId += 1;
   }
 
+  function phoneError(message) {
+    error = { fields: ['phone'], at: 'phone', message };
+    return view();
+  }
+
+  // BR-008: spaces are ignored; blank, non-digits and not-10-digits are not judged.
+  function checkPhone(answer) {
+    const digits = String(answer ?? '').replace(/\s/g, '');
+    if (digits === '') return phoneError('請填寫電話號碼');
+    if (!/^\d+$/.test(digits)) return phoneError('只能填數字');
+    if (digits.length !== 10) return phoneError('請填 10 碼數字');
+    error = null;
+    const isCorrect = digits === question.number;
+    score.answered += 1;
+    if (isCorrect) score.correct += 1;
+    result = { isCorrect };
+    return view();
+  }
+
   function view() {
     const checked = result !== null;
     const hasVoice = speaker.hasFrenchVoice();
@@ -213,8 +232,10 @@ export function createPractice({ random, speaker }) {
       playError = null;
       return view();
     },
+    // 日期題: check(day, month). 電話號碼題: check(phoneText).
     check(day, month) {
       if (result) return view();
+      if (questionType === 'phone') return checkPhone(day);
       const missing = [];
       if (isBlank(day)) missing.push('day');
       if (isBlank(month)) missing.push('month');
