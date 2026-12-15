@@ -17,18 +17,26 @@ function render(view) {
   $('play-status').textContent = view.playStatus ?? '';
   $('rate-notice').textContent = view.rateNotice ?? '';
   document.querySelector(`input[name="rate"][value="${view.rate}"]`).checked = true;
+  $('instruction').textContent = view.instruction;
+  document.querySelector(`input[name="question-type"][value="${view.questionType}"]`).checked = true;
+  const phone = view.questionType === 'phone';
+  $('date-fields').hidden = phone;
+  $('phone-fields').hidden = !phone;
+  $('special-only-area').hidden = !view.showSpecialOnly;
   $('special-only').checked = view.specialOnly;
   $('special-only-notice').textContent = view.specialOnlyNotice ?? '';
   if (view.questionId !== shownQuestionId) {
-    $('day').value = $('month').value = '';
+    $('day').value = $('month').value = $('phone').value = '';
     shownQuestionId = view.questionId;
   }
   $('check').disabled = !view.canCheck;
-  $('day').disabled = $('month').disabled = !view.inputsEnabled;
+  $('day').disabled = $('month').disabled = $('phone').disabled = !view.inputsEnabled;
   $('day-error').textContent = view.error?.at === 'day' ? view.error.message : '';
   $('month-error').textContent = view.error?.at === 'month' ? view.error.message : '';
   $('day').classList.toggle('invalid', !!view.error?.fields.includes('day'));
   $('month').classList.toggle('invalid', !!view.error?.fields.includes('month'));
+  $('phone-error').textContent = view.error?.at === 'phone' ? view.error.message : '';
+  $('phone').classList.toggle('invalid', !!view.error?.fields.includes('phone'));
   $('next').disabled = !view.canNext;
   $('check').className = view.primaryAction === 'check' ? 'primary' : 'secondary';
   $('next').className = view.primaryAction === 'next' ? 'primary' : 'secondary';
@@ -37,8 +45,17 @@ function render(view) {
   $('result').hidden = !r;
   if (r) {
     $('result-message').textContent = r.message;
-    $('result-date').textContent = r.isCorrect ? r.correctDate : `正確答案：${r.correctDate}`;
-    $('result-fr').textContent = r.textFr;
+    if (phone) {
+      // SCR-001: 答錯 shows 「正確答案：0912 345 678（zéro neuf, …）」 on one line.
+      const fr = Object.assign(document.createElement('span'), { lang: 'fr', textContent: r.textFr });
+      if (r.isCorrect) $('result-date').replaceChildren(r.correctPhone);
+      else $('result-date').replaceChildren(`正確答案：${r.correctPhone}（`, fr, '）');
+      $('result-fr').textContent = r.isCorrect ? r.textFr : '';
+    } else {
+      $('result-date').textContent = r.isCorrect ? r.correctDate : `正確答案：${r.correctDate}`;
+      $('result-fr').textContent = r.textFr;
+    }
+    $('result-wrong-segments').textContent = r.wrongSegmentsText ?? '';
     $('result-mine').textContent = r.yourAnswer ? `你的答案：${r.yourAnswer}` : '';
     $('result-notes').replaceChildren(...r.patternNotes.map((n) => Object.assign(document.createElement('li'), { textContent: n })));
   }
@@ -54,9 +71,12 @@ setTimeout(voicesLoaded, 1500);
 $('play').addEventListener('click', () => render((current = practice.play())));
 $('rate').addEventListener('change', (e) => render((current = practice.setRate(e.target.value))));
 $('special-only').addEventListener('change', (e) => render((current = practice.setSpecialOnly(e.target.checked))));
+$('question-type').addEventListener('change', (e) => render((current = practice.setQuestionType(e.target.value))));
 $('answer').addEventListener('submit', (e) => {
   e.preventDefault();
-  render((current = practice.check($('day').value, $('month').value)));
+  render((current = current.questionType === 'phone'
+    ? practice.check($('phone').value)
+    : practice.check($('day').value, $('month').value)));
 });
 const goNext = () => render((current = practice.next()));
 $('next').addEventListener('click', goNext);
