@@ -219,3 +219,37 @@ test('drawn numbers are always 09 + 8 digits (BR-006)', () => {
     p.next();
   }
 });
+
+test('電話號碼題 hides 只練特殊念法題; its setting is kept for 日期題 (US-007-A8, SC-025, A-022)', () => {
+  const random = fakeRandom([...pickDate(5, 5), 0.9, 0, ...pickPhone('0912345678'), 0.9, 0]);
+  const p = createPractice({ random, speaker: fakeSpeaker() });
+  p.start();
+  p.setSpecialOnly(true);
+  const v = p.setQuestionType('phone');
+  assert.equal(v.showSpecialOnly, false);
+  assert.equal(v.specialOnly, true);
+  const back = p.setQuestionType('date');
+  assert.equal(back.showSpecialOnly, true);
+  assert.equal(back.specialOnly, true);
+  assert.notEqual(p.check(1, 1).result.pattern, 'normal');
+});
+
+test('toggling 只練特殊念法題 in 電話號碼題 only remembers it (US-007-A8, A-022)', () => {
+  const speaker = fakeSpeaker();
+  const random = fakeRandom([...pickDate(5, 5), ...pickPhone('0912345678'), 0.9, 0]);
+  const p = createPractice({ random, speaker });
+  p.start();
+  const phone = p.setQuestionType('phone');
+  speaker.calls.length = 0;
+  const v = p.setSpecialOnly(true);
+  assert.deepEqual(speaker.calls, []);
+  assert.equal(v.questionId, phone.questionId);
+  assert.equal(v.specialOnly, true);
+  assert.equal(v.specialOnlyNotice, null);
+  const checked = p.check('0912345678');
+  assert.equal(checked.result.isCorrect, true);
+  assert.equal(p.setSpecialOnly(false).specialOnlyNotice, null);
+  p.setSpecialOnly(true);
+  p.setQuestionType('date');
+  assert.notEqual(p.check(1, 1).result.pattern, 'normal');
+});

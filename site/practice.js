@@ -199,6 +199,7 @@ export function createPractice({ random, speaker }) {
       on = Boolean(on);
       if (on === specialOnly) return view();
       specialOnly = on;
+      if (questionType !== 'date') return view(); // A-022: only remembered until back to 日期題
       if (result) {
         specialOnlyNotice = '下一題起生效';
       } else if (on) {
