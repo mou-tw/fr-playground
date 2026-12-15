@@ -2,7 +2,7 @@ body { font-family: system-ui, sans-serif; margin: 0; padding: 1rem; }
 main { max-width: 32rem; margin: 0 auto; }
 button, input, select { font-size: 1.1rem; padding: 0.4rem 0.8rem; }
 label { display: inline-block; margin: 0.5rem 0.5rem 0.5rem 0; }
-#day { width: 4rem; }
+#day, #hour { width: 4rem; }
 .invalid { outline: 2px solid #c00; }
 .field-error, #voice-error { color: #c00; }
 #rate { display: inline-block; }

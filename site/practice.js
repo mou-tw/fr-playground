@@ -67,6 +67,32 @@ const segmentWord = (seg) => (seg[0] === '0' ? `zéro ${seg[1] === '0' ? 'zéro'
 const phoneFrench = (number) => segmentsOf(number).map(segmentWord).join(', ');
 const taiwanPhone = (number) => `${number.slice(0, 4)} ${number.slice(4, 7)} ${number.slice(7)}`;
 
+// 時間題 (BR-010, BR-011): one whole hour 0–23, said 'à … heure(s)'; heure is feminine (une, vingt et une).
+const drawHour = (random) => Math.floor(random() * 24);
+function hourWord(hour) {
+  if (hour === 0) return 'zéro';
+  if (hour === 1) return 'une';
+  if (hour === 21) return 'vingt et une';
+  return numberWord(hour);
+}
+const heures = (hour) => (hour <= 1 ? 'heure' : 'heures');
+const timeFrench = (hour) => `à ${hourWord(hour)} ${heures(hour)}`;
+// Time patterns (BR-011, A-019, A-024): 'liaison' | 'neuv' | 'normal'.
+const LIAISON_HOURS = [2, 3, 6, 10, 20, 22, 23];
+const timePattern = (hour) => {
+  if (LIAISON_HOURS.includes(hour)) return 'liaison';
+  if (hour === 9 || hour === 19) return 'neuv';
+  return 'normal';
+};
+const markedTime = (hour) => (timePattern(hour) === 'liaison'
+  ? `à ${hourWord(hour)}‿${heures(hour)}` : timeFrench(hour));
+function timeNotes(hour, text) {
+  const pattern = timePattern(hour);
+  if (pattern === 'liaison') return text.notes.liaison();
+  if (pattern === 'neuv') return text.notes.neuv();
+  return [];
+}
+
 // Everything that differs per 題型 (LST-004). A new 題型 is added here.
 const QUESTION_TYPES = {
   date: {
@@ -110,6 +136,23 @@ const QUESTION_TYPES = {
       wrongSegmentsText: j.wrongSegments.length ? text.wrongSegments(j.wrongSegments) : null,
     }),
   },
+  time: {
+    showSpecialOnly: false, // A-026
+    draw: (random) => ({ type: 'time', hour: drawHour(random) }),
+    same: (a, b) => a.hour === b.hour,
+    spokenText: (q) => timeFrench(q.hour),
+    // SCR-001: same layout as 日期題, the French on its own line.
+    resultLines: (r, text) => ({ correct: [r.isCorrect ? r.correctTime : text.correctAnswer(r.correctTime)], fr: r.textFr }),
+    describe: (j, text) => ({
+      isCorrect: j.isCorrect,
+      message: j.isCorrect ? text.correct : text.wrong,
+      correctTime: text.time(j.question.hour),
+      textFr: markedTime(j.question.hour),
+      pattern: timePattern(j.question.hour),
+      patternNotes: timeNotes(j.question.hour, text),
+      yourAnswer: j.isCorrect ? null : text.time(j.hour),
+    }),
+  },
 };
 const isBlank = (v) => v === null || v === undefined || v === '' || Number.isNaN(v);
 
@@ -126,7 +169,7 @@ export function createPractice({ random, speaker }) {
   let specialOnlyNotice = false;
   let questionId = 0; // bumps on every new question; the UI clears inputs when it changes
   let voicesLoaded = false;
-  let questionType = 'date'; // LST-004: 'date' | 'phone'
+  let questionType = 'date'; // LST-004: 'date' | 'phone' | 'time'
   let language = 'zh'; // 介面語言: 'zh' | 'fr'
 
   function drawQuestionUnlikePrevious() {
@@ -282,6 +325,25 @@ export function createPractice({ random, speaker }) {
     checkPhone(text) {
       if (judgement || questionType !== 'phone') return view();
       return judgePhone(text);
+    },
+    // 時間題 only; ignored in another 題型. BR-012, A-025: blank or not a whole 0–23 is not judged.
+    checkTime(answer) {
+      if (judgement || questionType !== 'time') return view();
+      if (isBlank(answer) || String(answer).trim() === '') {
+        error = { fields: ['hour'], at: 'hour', key: 'hourBlank' };
+        return view();
+      }
+      const hour = Number(answer);
+      if (!Number.isInteger(hour) || hour < 0 || hour > 23) {
+        error = { fields: ['hour'], at: 'hour', key: 'hourRange' };
+        return view();
+      }
+      error = null;
+      const isCorrect = hour === question.hour;
+      score.answered += 1;
+      if (isCorrect) score.correct += 1;
+      judgement = { isCorrect, question, hour };
+      return view();
     },
     // 日期題 only; ignored in another 題型.
     check(day, month) {
