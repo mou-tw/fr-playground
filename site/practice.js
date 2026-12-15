@@ -64,29 +64,31 @@ export function createPractice({ random, speaker }) {
   let playError = null;
   let specialOnly = false;
   let specialOnlyNotice = null;
-  let resetInputs = false;
+  let questionId = 0; // bumps on every new question; the UI clears inputs when it changes
+  let voicesLoaded = false;
 
-  function newQuestion() {
-    const { day, month } = drawDate(random, specialOnly);
-    if (question && question.day === day && question.month === month) return newQuestion();
-    question = { day, month };
+  function drawQuestionUnlikePrevious() {
+    let next;
+    do next = drawDate(random, specialOnly);
+    while (question && question.day === next.day && question.month === next.month);
+    question = { day: next.day, month: next.month };
+    questionId += 1;
   }
 
   function view() {
     const checked = result !== null;
     const hasVoice = speaker.hasFrenchVoice();
-    const reset = resetInputs;
-    resetInputs = false;
     return {
       specialOnly,
       specialOnlyNotice,
-      resetInputs: reset,
+      questionId,
+      primaryAction: checked ? 'next' : 'check',
       phase: checked ? 'checked' : 'answering',
       score: { ...score },
       error,
       result,
       canPlay: hasVoice,
-      voiceError: hasVoice ? null : '你的瀏覽器沒有法文語音，請改用 Chrome、Edge 或 Safari',
+      voiceError: hasVoice || !voicesLoaded ? null : '你的瀏覽器沒有法文語音，請改用 Chrome、Edge 或 Safari',
       rate,
       rateNotice,
       playing,
@@ -101,7 +103,7 @@ export function createPractice({ random, speaker }) {
 
   return {
     start() {
-      newQuestion();
+      drawQuestionUnlikePrevious();
       return view();
     },
     play() {
@@ -131,9 +133,13 @@ export function createPractice({ random, speaker }) {
         speaker.stop();
         playing = false;
         error = null;
-        newQuestion();
-        resetInputs = true;
+        drawQuestionUnlikePrevious();
       }
+      return view();
+    },
+    // Voices load asynchronously; only judge "no French voice" once loading finished (BR-005).
+    voicesLoaded() {
+      voicesLoaded = true;
       return view();
     },
     playbackEnded() {
@@ -151,7 +157,7 @@ export function createPractice({ random, speaker }) {
       result = null;
       error = null;
       specialOnlyNotice = null;
-      newQuestion();
+      drawQuestionUnlikePrevious();
       playing = false;
       playError = null;
       return view();
@@ -162,13 +168,13 @@ export function createPractice({ random, speaker }) {
       if (isBlank(day)) missing.push('day');
       if (isBlank(month)) missing.push('month');
       if (missing.length) {
-        error = { fields: missing, message: '請填寫日期和月份' };
+        error = { fields: missing, at: missing.includes('month') ? 'month' : 'day', message: '請填寫日期和月份' };
         return view();
       }
       day = Number(day);
       month = Number(month);
       if (!Number.isInteger(day) || day < 1 || day > 31) {
-        error = { fields: ['day'], message: '日要填 1～31' };
+        error = { fields: ['day'], at: 'day', message: '日要填 1～31' };
         return view();
       }
       error = null;

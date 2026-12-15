@@ -11,12 +11,12 @@
     <h1>日期聽力練習</h1>
     <p id="score"></p>
     <p>按 ▶ 播放 聽題目，再填寫你聽到的日期</p>
-    <button id="play" type="button">▶ 播放</button>
     <fieldset id="rate">
       <legend>語速</legend>
       <label><input type="radio" name="rate" value="normal" checked> 正常</label>
       <label><input type="radio" name="rate" value="slow"> 慢</label>
     </fieldset>
+    <button id="play" class="secondary" type="button">▶ 播放</button>
     <label><input id="special-only" type="checkbox"> 只練特殊念法題</label>
     <span id="special-only-notice" aria-live="polite"></span>
     <p id="play-status" aria-live="polite"></p>
@@ -24,9 +24,10 @@
     <p id="voice-error" role="alert"></p>
     <p id="play-error" role="alert"></p>
     <form id="answer" novalidate>
-      <label>日 <input id="day" type="number" inputmode="numeric" min="1" max="31"></label>
+      <label>日 <input id="day" type="number" inputmode="numeric" min="1" max="31" aria-describedby="day-error"></label>
+      <span id="day-error" class="field-error" role="alert"></span>
       <label>月
-        <select id="month">
+        <select id="month" aria-describedby="month-error">
           <option value="">未選</option>
           <option value="1">1 月</option><option value="2">2 月</option><option value="3">3 月</option>
           <option value="4">4 月</option><option value="5">5 月</option><option value="6">6 月</option>
@@ -34,17 +35,18 @@
           <option value="10">10 月</option><option value="11">11 月</option><option value="12">12 月</option>
         </select>
       </label>
-      <p id="error" role="alert"></p>
-      <button id="check" type="submit">對答案</button>
+      <span id="month-error" class="field-error" role="alert"></span>
+      <button id="check" class="primary" type="submit">對答案</button>
     </form>
     <section id="result" aria-live="polite" hidden>
       <p id="result-message"></p>
-      <p id="result-correct"></p>
+      <p id="result-date"></p>
+      <p id="result-fr" lang="fr"></p>
       <p id="result-mine"></p>
-    <ul id="result-notes"></ul>
+      <ul id="result-notes"></ul>
     </section>
     <section id="next-area">
-      <button id="next" type="button">下一題</button>
+      <button id="next" class="secondary" type="button">下一題</button>
       <span id="next-hint"></span>
     </section>
   </main>

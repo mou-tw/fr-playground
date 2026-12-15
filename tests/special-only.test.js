@@ -28,10 +28,10 @@ test('switch on: every new question is special (US-004-A5)', () => {
 test('switch on before checking: question replaced now, inputs reset (US-004-A6, A-008)', () => {
   // first draw normal 5/5, then roll 0.9 (ignored by specialOnly) + index → special
   const p = createPractice({ random: fakeRandom([...pickDate(5, 5), 0.9, 0]), speaker: fakeSpeaker() });
-  p.start();
+  const before = p.start().questionId;
   const v = p.setSpecialOnly(true);
   assert.equal(v.specialOnly, true);
-  assert.equal(v.resetInputs, true);
+  assert.notEqual(v.questionId, before);
   assert.equal(v.specialOnlyNotice, null);
   assert.notEqual(questionOf(p).pattern, 'normal');
 });
@@ -39,10 +39,10 @@ test('switch on before checking: question replaced now, inputs reset (US-004-A6,
 test('switch on after checking: notice shown, takes effect next question (A-008)', () => {
   const p = createPractice({ random: fakeRandom([...pickDate(5, 5), 0.9, 0]), speaker: fakeSpeaker() });
   p.start();
-  p.check(5, 5);
+  const checked = p.check(5, 5);
   const v = p.setSpecialOnly(true);
   assert.equal(v.specialOnlyNotice, '下一題起生效');
-  assert.equal(v.resetInputs, false);
+  assert.equal(v.questionId, checked.questionId);
   assert.equal(v.result.correctDate, '5 月 5 日');
   const n = p.next();
   assert.equal(n.specialOnlyNotice, null);

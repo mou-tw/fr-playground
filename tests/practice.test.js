@@ -104,11 +104,11 @@ test('missing day or month: 請填寫日期和月份, not counted (US-001-A4)', 
   const { practice } = practiceOn(14, 7);
   practice.start();
   let view = practice.check(null, 7);
-  assert.deepEqual(view.error, { fields: ['day'], message: '請填寫日期和月份' });
+  assert.deepEqual(view.error, { fields: ['day'], at: 'day', message: '請填寫日期和月份' });
   view = practice.check(14, null);
-  assert.deepEqual(view.error, { fields: ['month'], message: '請填寫日期和月份' });
+  assert.deepEqual(view.error, { fields: ['month'], at: 'month', message: '請填寫日期和月份' });
   view = practice.check(null, null);
-  assert.deepEqual(view.error, { fields: ['day', 'month'], message: '請填寫日期和月份' });
+  assert.deepEqual(view.error, { fields: ['day', 'month'], at: 'month', message: '請填寫日期和月份' });
   assert.equal(view.phase, 'answering');
   assert.equal(view.result, null);
   assert.deepEqual(view.score, { correct: 0, answered: 0 });
@@ -119,7 +119,7 @@ test('day outside 1–31: 日要填 1～31, not counted (US-001-A7)', () => {
   practice.start();
   for (const day of [0, 32]) {
     const view = practice.check(day, 7);
-    assert.deepEqual(view.error, { fields: ['day'], message: '日要填 1～31' });
+    assert.deepEqual(view.error, { fields: ['day'], at: 'day', message: '日要填 1～31' });
     assert.deepEqual(view.score, { correct: 0, answered: 0 });
   }
   const view = practice.check(14, 7);
