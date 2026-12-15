@@ -72,6 +72,7 @@ function numberWord(n) {
 const segmentsOf = (number) => number.match(/\d\d/g);
 const segmentWord = (seg) => (seg[0] === '0' ? `zéro ${seg[1] === '0' ? 'zéro' : UNITS[Number(seg[1])]}` : numberWord(Number(seg)));
 const phoneFrench = (number) => segmentsOf(number).map(segmentWord).join(', ');
+const taiwanPhone = (number) => `${number.slice(0, 4)} ${number.slice(4, 7)} ${number.slice(7)}`;
 const spokenText = (q) => (q.type === 'phone' ? phoneFrench(q.number) : frenchText(q));
 
 const chineseDate = (day, month) => `${month} 月 ${day} 日`;
@@ -126,7 +127,21 @@ export function createPractice({ random, speaker }) {
     const isCorrect = digits === question.number;
     score.answered += 1;
     if (isCorrect) score.correct += 1;
-    result = { isCorrect };
+    const wrongSegments = segmentsOf(question.number)
+      .map((correct, i) => ({ segment: i + 1, correct, yours: segmentsOf(digits)[i] }))
+      .filter((s) => s.correct !== s.yours);
+    result = {
+      isCorrect,
+      message: isCorrect ? '答對了！' : '答錯了',
+      correctPhone: taiwanPhone(question.number),
+      textFr: phoneFrench(question.number),
+      pattern: null,
+      patternNotes: [],
+      yourAnswer: isCorrect ? null : taiwanPhone(digits),
+      wrongSegments,
+      wrongSegmentsText: wrongSegments.length
+        ? `聽錯：${wrongSegments.map((s) => `${s.correct}（你填 ${s.yours}）`).join('、')}` : null,
+    };
     return view();
   }
 

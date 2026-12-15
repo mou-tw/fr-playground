@@ -88,3 +88,55 @@ test('not 10 digits (too few or too many): 「請填 10 碼數字」, not judged
     assert.deepEqual(v.score, { correct: 0, answered: 0 });
   }
 });
+
+const P1_FR = 'zéro neuf, douze, trente-quatre, cinquante-six, soixante-dix-huit';
+
+test('same 10 digits, with or without spaces: 「答對了！」 + 0912 345 678 (US-007-A1, SC-018)', () => {
+  for (const answer of ['0912345678', '0912 345 678', '09 12 34 56 78']) {
+    const { practice } = phonePractice('0912345678');
+    const v = practice.check(answer);
+    assert.equal(v.error, null);
+    assert.equal(v.phase, 'checked');
+    assert.equal(v.inputsEnabled, false);
+    assert.deepEqual(v.score, { correct: 1, answered: 1 });
+    assert.equal(v.result.isCorrect, true);
+    assert.equal(v.result.message, '答對了！');
+    assert.equal(v.result.correctPhone, '0912 345 678');
+    assert.equal(v.result.textFr, P1_FR);
+    assert.equal(v.result.yourAnswer, null);
+    assert.deepEqual(v.result.wrongSegments, []);
+    assert.equal(v.result.wrongSegmentsText, null);
+  }
+});
+
+test('wrong digits: 答錯了, your answer and the 段 heard wrong (US-007-A5, SC-019)', () => {
+  const { practice } = phonePractice('0912345678');
+  const v = practice.check('0912346598');
+  assert.deepEqual(v.score, { correct: 0, answered: 1 });
+  assert.equal(v.result.isCorrect, false);
+  assert.equal(v.result.message, '答錯了');
+  assert.equal(v.result.correctPhone, '0912 345 678');
+  assert.equal(v.result.textFr, P1_FR);
+  assert.equal(v.result.yourAnswer, '0912 346 598');
+  assert.deepEqual(v.result.wrongSegments, [
+    { segment: 4, correct: '56', yours: '65' },
+    { segment: 5, correct: '78', yours: '98' },
+  ]);
+  assert.equal(v.result.wrongSegmentsText, '聽錯：56（你填 65）、78（你填 98）');
+});
+
+test('10 digits not starting with 09 are judged (wrong) (US-007-A5, BR-008)', () => {
+  const { practice } = phonePractice('0912345678');
+  const v = practice.check('1912345678');
+  assert.equal(v.result.isCorrect, false);
+  assert.equal(v.result.wrongSegmentsText, '聽錯：09（你填 19）');
+  assert.deepEqual(v.score, { correct: 0, answered: 1 });
+});
+
+test('a question can be checked only once (US-007-A1)', () => {
+  const { practice } = phonePractice('0912345678');
+  practice.check('0000000000');
+  const v = practice.check('0912345678');
+  assert.equal(v.result.isCorrect, false);
+  assert.deepEqual(v.score, { correct: 0, answered: 1 });
+});
