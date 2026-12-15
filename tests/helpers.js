@@ -19,6 +19,11 @@ export function pickPhone(number) {
   if (!/^09\d{8}$/.test(number)) throw new Error(`invalid phone ${number}`);
   return [...number.slice(2)].map((d) => (Number(d) + 0.5) / 10);
 }
+// pickHour(20) makes the fake random source draw that 時間題: one draw, hour = floor(r * 24).
+export function pickHour(hour) {
+  if (!Number.isInteger(hour) || hour < 0 || hour > 23) throw new Error(`invalid hour ${hour}`);
+  return [(hour + 0.5) / 24];
+}
 export function fakeSpeaker({ hasFrench = true } = {}) {
   const calls = [];
   return {

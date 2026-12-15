@@ -21,6 +21,7 @@
       <legend data-text="questionTypeLegend">題型</legend>
       <label><input type="radio" name="question-type" value="date" checked> <span data-text="questionTypes.date">日期題</span></label>
       <label><input type="radio" name="question-type" value="phone"> <span data-text="questionTypes.phone">電話號碼題</span></label>
+      <label><input type="radio" name="question-type" value="time"> <span data-text="questionTypes.time">時間題</span></label>
     </fieldset>
     <fieldset id="rate">
       <legend data-text="rateLegend">語速</legend>
@@ -54,6 +55,10 @@
       <div id="phone-fields" hidden>
         <label><span data-text="phoneLabel">電話號碼</span> <input id="phone" type="text" inputmode="tel" autocomplete="off" aria-describedby="phone-error"></label>
         <span id="phone-error" class="field-error" role="alert"></span>
+      </div>
+      <div id="time-fields" hidden>
+        <label><span data-text="hourLabel">時</span> <input id="hour" type="number" inputmode="numeric" min="0" max="23" aria-describedby="hour-error"></label>
+        <span id="hour-error" class="field-error" role="alert"></span>
       </div>
       <button id="check" class="primary" type="submit" data-text="check">對答案</button>
     </form>
