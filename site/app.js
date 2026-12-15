@@ -9,8 +9,21 @@ const speaker = createBrowserSpeaker({
 });
 const practice = createPractice({ random: Math.random, speaker });
 
+// 介面語言: every [data-text="a.b"] element shows view.text.a.b; month options show view.text.months.
+function renderTexts(view) {
+  document.documentElement.lang = view.text.htmlLang;
+  document.title = view.text.title;
+  $('language').setAttribute('aria-label', view.text.languageSwitch);
+  document.querySelectorAll('#language button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.language === view.language));
+  document.querySelectorAll('[data-text]').forEach((el) => {
+    el.textContent = el.dataset.text.split('.').reduce((t, key) => t[key], view.text);
+  });
+  document.querySelectorAll('#month option[value]:not([value=""])').forEach((o) => { o.textContent = view.text.months[o.value - 1]; });
+}
+
 function render(view) {
-  $('score').textContent = `本次：答對 ${view.score.correct}／${view.score.answered} 題`;
+  renderTexts(view);
+  $('score').textContent = view.scoreText;
   $('play').disabled = !view.canPlay;
   $('voice-error').textContent = view.voiceError ?? '';
   $('play-error').textContent = view.playError ?? '';
@@ -49,7 +62,7 @@ function render(view) {
     $('result-date').replaceChildren(...view.resultLines.correct.map((part) => (typeof part === 'string' ? part : french(part.fr))));
     $('result-fr').textContent = view.resultLines.fr ?? '';
     $('result-wrong-segments').textContent = r.wrongSegmentsText ?? '';
-    $('result-mine').textContent = r.yourAnswer ? `你的答案：${r.yourAnswer}` : '';
+    $('result-mine').textContent = view.yourAnswerLine ?? '';
     $('result-notes').replaceChildren(...r.patternNotes.map((n) => Object.assign(document.createElement('li'), { textContent: n })));
   }
 }
@@ -61,6 +74,10 @@ render(current);
 const voicesLoaded = () => render((current = practice.voicesLoaded()));
 globalThis.speechSynthesis?.addEventListener?.('voiceschanged', voicesLoaded);
 setTimeout(voicesLoaded, 1500);
+$('language').addEventListener('click', (e) => {
+  const lang = e.target.closest('button')?.dataset.language;
+  if (lang) render((current = practice.setLanguage(lang)));
+});
 $('play').addEventListener('click', () => render((current = practice.play())));
 $('rate').addEventListener('change', (e) => render((current = practice.setRate(e.target.value))));
 $('special-only').addEventListener('change', (e) => render((current = practice.setSpecialOnly(e.target.checked))));
