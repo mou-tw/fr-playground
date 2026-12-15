@@ -1,6 +1,7 @@
 // 「練習」(Practice) module: all rules of one practice session.
 // Actions in, view state out. No DOM, no direct browser speech.
 // createPractice({ random: () => number in [0,1), speaker: { speak(text, rate), stop(), hasFrenchVoice() } })
+import { UI_TEXT } from './ui-text.js';
 
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août',
   'septembre', 'octobre', 'novembre', 'décembre'];
@@ -35,10 +36,10 @@ export function sentencePattern({ day, month }) {
 }
 const markedText = (q) => (sentencePattern(q) === 'liaison'
   ? `le ${dayWord(q.day)}‿${MONTHS[q.month - 1]}` : frenchText(q));
-function patternNotes(q) {
+function patternNotes(q, text) {
   const pattern = sentencePattern(q);
-  if (pattern === 'liaison') return ['這題有連音', '‿ 表示連音'];
-  if (pattern === 'keepLe') return ['這題有不省略的念法', `${dayWord(q.day)} 前面的 le 不省略`];
+  if (pattern === 'liaison') return text.notes.liaison();
+  if (pattern === 'keepLe') return text.notes.keepLe(dayWord(q.day));
   return [];
 }
 
@@ -66,47 +67,67 @@ const segmentWord = (seg) => (seg[0] === '0' ? `zéro ${seg[1] === '0' ? 'zéro'
 const phoneFrench = (number) => segmentsOf(number).map(segmentWord).join(', ');
 const taiwanPhone = (number) => `${number.slice(0, 4)} ${number.slice(4, 7)} ${number.slice(7)}`;
 
-const chineseDate = (day, month) => `${month} 月 ${day} 日`;
-
 // Everything that differs per 題型 (LST-004). A new 題型 is added here.
 const QUESTION_TYPES = {
   date: {
-    instruction: '按 ▶ 播放 聽題目，再填寫你聽到的日期',
     showSpecialOnly: true,
     draw: (random, { specialOnly }) => ({ type: 'date', ...drawDate(random, specialOnly) }),
     same: (a, b) => a.day === b.day && a.month === b.month,
     spokenText: frenchText,
     // SCR-001: the French stays on its own line.
-    resultLines: (r) => ({ correct: [r.isCorrect ? r.correctDate : `正確答案：${r.correctDate}`], fr: r.textFr }),
+    resultLines: (r, text) => ({ correct: [r.isCorrect ? r.correctDate : text.correctAnswer(r.correctDate)], fr: r.textFr }),
+    // The judged answer in the 介面語言; a stored judgement is re-described when the language changes.
+    describe: (j, text) => ({
+      isCorrect: j.isCorrect,
+      message: j.isCorrect ? text.correct : text.wrong,
+      correctDate: text.date(j.question.day, j.question.month),
+      textFr: markedText(j.question),
+      pattern: sentencePattern(j.question),
+      patternNotes: patternNotes(j.question, text),
+      yourAnswer: j.isCorrect ? null : text.date(j.day, j.month),
+    }),
   },
   phone: {
-    instruction: '按 ▶ 播放 聽題目，再填寫你聽到的電話號碼',
     showSpecialOnly: false,
     draw: (random) => ({ type: 'phone', number: drawPhone(random) }),
     same: (a, b) => a.number === b.number,
     spokenText: (q) => phoneFrench(q.number),
     // SCR-001: 答錯 puts the French in brackets after 「正確答案：0912 345 678」 on one line.
-    resultLines: (r) => (r.isCorrect
-      ? { correct: [r.correctPhone], fr: r.textFr }
-      : { correct: [`正確答案：${r.correctPhone}（`, { fr: r.textFr }, '）'], fr: null }),
+    resultLines: (r, text) => {
+      if (r.isCorrect) return { correct: [r.correctPhone], fr: r.textFr };
+      const [before, after] = text.phoneCorrectAnswer(r.correctPhone);
+      return { correct: [before, { fr: r.textFr }, after], fr: null };
+    },
+    describe: (j, text) => ({
+      isCorrect: j.isCorrect,
+      message: j.isCorrect ? text.correct : text.wrong,
+      correctPhone: taiwanPhone(j.question.number),
+      textFr: phoneFrench(j.question.number),
+      pattern: null,
+      patternNotes: [],
+      yourAnswer: j.isCorrect ? null : taiwanPhone(j.digits),
+      wrongSegments: j.wrongSegments,
+      wrongSegmentsText: j.wrongSegments.length ? text.wrongSegments(j.wrongSegments) : null,
+    }),
   },
 };
 const isBlank = (v) => v === null || v === undefined || v === '' || Number.isNaN(v);
 
 export function createPractice({ random, speaker }) {
   let question = null;
-  let result = null;
-  let error = null;
+  let judgement = null; // the checked answer, kept language-free; null while answering
+  let error = null; // { fields, at, key }: key into the 介面語言's errors
   const score = { correct: 0, answered: 0 };
   let rate = 'normal';
-  let rateNotice = null;
+  let rateNotice = false;
   let playing = false;
-  let playError = null;
+  let playError = false;
   let specialOnly = false;
-  let specialOnlyNotice = null;
+  let specialOnlyNotice = false;
   let questionId = 0; // bumps on every new question; the UI clears inputs when it changes
   let voicesLoaded = false;
   let questionType = 'date'; // LST-004: 'date' | 'phone'
+  let language = 'zh'; // 介面語言: 'zh' | 'fr'
 
   function drawQuestionUnlikePrevious() {
     const kind = QUESTION_TYPES[questionType];
@@ -117,17 +138,17 @@ export function createPractice({ random, speaker }) {
     questionId += 1;
   }
 
-  function phoneError(message) {
-    error = { fields: ['phone'], at: 'phone', message };
+  function phoneError(key) {
+    error = { fields: ['phone'], at: 'phone', key };
     return view();
   }
 
   // BR-008: spaces are ignored; blank, non-digits and not-10-digits are not judged.
   function judgePhone(answer) {
     const digits = String(answer ?? '').replace(/\s/g, '');
-    if (digits === '') return phoneError('請填寫電話號碼');
-    if (!/^\d+$/.test(digits)) return phoneError('只能填數字');
-    if (digits.length !== 10) return phoneError('請填 10 碼數字');
+    if (digits === '') return phoneError('phoneBlank');
+    if (!/^\d+$/.test(digits)) return phoneError('phoneNotDigits');
+    if (digits.length !== 10) return phoneError('phoneLength');
     error = null;
     const isCorrect = digits === question.number;
     score.answered += 1;
@@ -136,49 +157,45 @@ export function createPractice({ random, speaker }) {
     const wrongSegments = segmentsOf(question.number)
       .map((correct, i) => ({ segment: i + 1, correct, yours: yourSegments[i] }))
       .filter((s) => s.correct !== s.yours);
-    result = {
-      isCorrect,
-      message: isCorrect ? '答對了！' : '答錯了',
-      correctPhone: taiwanPhone(question.number),
-      textFr: phoneFrench(question.number),
-      pattern: null,
-      patternNotes: [],
-      yourAnswer: isCorrect ? null : taiwanPhone(digits),
-      wrongSegments,
-      wrongSegmentsText: wrongSegments.length
-        ? `聽錯：${wrongSegments.map((s) => `${s.correct}（你填 ${s.yours}）`).join('、')}` : null,
-    };
+    judgement = { isCorrect, question, digits, wrongSegments };
     return view();
   }
 
   function view() {
-    const checked = result !== null;
+    const checked = judgement !== null;
     const hasVoice = speaker.hasFrenchVoice();
+    const text = UI_TEXT[language];
+    const kind = QUESTION_TYPES[questionType];
+    const result = checked ? kind.describe(judgement, text) : null;
     return {
+      language,
+      text, // the 介面語言's labels for the page's fixed texts
       questionType,
-      showSpecialOnly: QUESTION_TYPES[questionType].showSpecialOnly,
-      instruction: QUESTION_TYPES[questionType].instruction,
+      showSpecialOnly: kind.showSpecialOnly,
+      instruction: text.instruction[questionType],
       specialOnly,
-      specialOnlyNotice,
+      specialOnlyNotice: specialOnlyNotice ? text.specialOnlyNotice : null,
       questionId,
       primaryAction: checked ? 'next' : 'check',
       phase: checked ? 'checked' : 'answering',
       score: { ...score },
-      error,
+      scoreText: text.score(score.correct, score.answered),
+      error: error && { fields: error.fields, at: error.at, message: text.errors[error.key] },
       result,
       // Result text to place as is; { fr } parts and fr are French (lang="fr").
-      resultLines: result && QUESTION_TYPES[questionType].resultLines(result),
+      resultLines: result && kind.resultLines(result, text),
+      yourAnswerLine: result?.yourAnswer ? text.yourAnswer(result.yourAnswer) : null,
       canPlay: true,
-      voiceError: hasVoice || !voicesLoaded ? null : '你的瀏覽器沒有法文語音，請改用 Chrome、Edge 或 Safari',
+      voiceError: hasVoice || !voicesLoaded ? null : text.voiceError,
       rate,
-      rateNotice,
+      rateNotice: rateNotice ? text.rateNotice[rate] : null,
       playing,
-      playStatus: playing ? '播放中…' : null,
-      playError,
+      playStatus: playing ? text.playing : null,
+      playError: playError ? text.playFailed : null,
       canCheck: !checked,
       inputsEnabled: !checked,
       canNext: checked,
-      nextHint: checked ? '按「下一題」繼續' : '先對答案才能換下一題',
+      nextHint: checked ? text.nextHint.checked : text.nextHint.answering,
     };
   }
 
@@ -192,14 +209,14 @@ export function createPractice({ random, speaker }) {
       speaker.stop();
       speaker.speak(QUESTION_TYPES[questionType].spokenText(question), rate);
       playing = true;
-      playError = null;
-      rateNotice = null;
+      playError = false;
+      rateNotice = false;
       return view();
     },
     setRate(newRate) {
       if (newRate !== rate) {
         rate = newRate;
-        rateNotice = rate === 'slow' ? '再按 ▶ 播放才會用慢速' : '再按 ▶ 播放才會用正常速度';
+        rateNotice = true;
       }
       return view();
     },
@@ -208,8 +225,8 @@ export function createPractice({ random, speaker }) {
       if (on === specialOnly) return view();
       specialOnly = on;
       if (questionType !== 'date') return view(); // A-022: only remembered until back to 日期題
-      if (result) {
-        specialOnlyNotice = '下一題起生效';
+      if (judgement) {
+        specialOnlyNotice = true;
       } else if (on) {
         speaker.stop();
         playing = false;
@@ -224,11 +241,16 @@ export function createPractice({ random, speaker }) {
       questionType = type;
       speaker.stop();
       playing = false;
-      result = null;
+      judgement = null;
       error = null;
-      playError = null;
-      specialOnlyNotice = null;
+      playError = false;
+      specialOnlyNotice = false;
       drawQuestionUnlikePrevious();
+      return view();
+    },
+    // 介面語言: only the texts change; question, answer state, score and settings stay.
+    setLanguage(lang) {
+      if (UI_TEXT[lang]) language = lang;
       return view();
     },
     // Voices load asynchronously; only judge "no French voice" once loading finished (BR-005).
@@ -242,54 +264,46 @@ export function createPractice({ random, speaker }) {
     },
     playbackFailed() {
       playing = false;
-      playError = '播放失敗，請再按一次 ▶ 播放';
+      playError = true;
       return view();
     },
     next() {
-      if (!result) return view();
+      if (!judgement) return view();
       speaker.stop();
-      result = null;
+      judgement = null;
       error = null;
-      specialOnlyNotice = null;
+      specialOnlyNotice = false;
       drawQuestionUnlikePrevious();
       playing = false;
-      playError = null;
+      playError = false;
       return view();
     },
     // 電話號碼題 only; ignored in another 題型.
     checkPhone(text) {
-      if (result || questionType !== 'phone') return view();
+      if (judgement || questionType !== 'phone') return view();
       return judgePhone(text);
     },
     // 日期題 only; ignored in another 題型.
     check(day, month) {
-      if (result || questionType !== 'date') return view();
+      if (judgement || questionType !== 'date') return view();
       const missing = [];
       if (isBlank(day)) missing.push('day');
       if (isBlank(month)) missing.push('month');
       if (missing.length) {
-        error = { fields: missing, at: missing.includes('month') ? 'month' : 'day', message: '請填寫日期和月份' };
+        error = { fields: missing, at: missing.includes('month') ? 'month' : 'day', key: 'dateMissing' };
         return view();
       }
       day = Number(day);
       month = Number(month);
       if (!Number.isInteger(day) || day < 1 || day > 31) {
-        error = { fields: ['day'], at: 'day', message: '日要填 1～31' };
+        error = { fields: ['day'], at: 'day', key: 'dayRange' };
         return view();
       }
       error = null;
       const isCorrect = day === question.day && month === question.month;
       score.answered += 1;
       if (isCorrect) score.correct += 1;
-      result = {
-        isCorrect,
-        message: isCorrect ? '答對了！' : '答錯了',
-        correctDate: chineseDate(question.day, question.month),
-        textFr: markedText(question),
-        pattern: sentencePattern(question),
-        patternNotes: patternNotes(question),
-        yourAnswer: isCorrect ? null : chineseDate(day, month),
-      };
+      judgement = { isCorrect, question, day, month };
       return view();
     },
   };
