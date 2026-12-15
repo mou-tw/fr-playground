@@ -25,10 +25,10 @@ function render(view) {
   renderTexts(view);
   $('score').textContent = view.scoreText;
   $('play').disabled = !view.canPlay;
-  $('voice-error').textContent = view.voiceError ?? '';
-  $('play-error').textContent = view.playError ?? '';
-  $('play-status').textContent = view.playStatus ?? '';
-  $('rate-notice').textContent = view.rateNotice ?? '';
+  // One status line beside play: a failure first, then 播放中…, then the rate notice, then the voice warning.
+  const status = view.playError ?? view.playStatus ?? view.rateNotice ?? view.voiceError ?? '';
+  $('status').textContent = status;
+  $('status').classList.toggle('error', status !== '' && (status === view.playError || status === view.voiceError));
   document.querySelector(`input[name="rate"][value="${view.rate}"]`).checked = true;
   $('instruction').textContent = view.instruction;
   document.querySelector(`input[name="question-type"][value="${view.questionType}"]`).checked = true;
@@ -58,6 +58,7 @@ function render(view) {
   $('next-hint').textContent = view.nextHint;
   const r = view.result;
   $('result').hidden = !r;
+  $('result').className = r ? (r.isCorrect ? 'correct' : 'wrong') : '';
   if (r) {
     $('result-message').textContent = r.message;
     const french = (text) => Object.assign(document.createElement('span'), { lang: 'fr', textContent: text });

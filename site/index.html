@@ -10,33 +10,35 @@
   <main>
     <header id="page-head">
       <h1 data-text="title">日期聽力練習</h1>
+      <p id="score"></p>
       <span id="language" role="group" aria-label="介面語言">
         <button type="button" lang="zh-Hant" data-language="zh" aria-pressed="true">中文</button>
         <button type="button" lang="fr" data-language="fr" aria-pressed="false">Français</button>
       </span>
     </header>
-    <p id="score"></p>
+    <section id="settings">
+      <fieldset id="question-type" class="pills">
+        <legend class="visually-hidden" data-text="questionTypeLegend">題型</legend>
+        <label><input type="radio" name="question-type" value="date" checked><span data-text="questionTypes.date">日期題</span></label>
+        <label><input type="radio" name="question-type" value="phone"><span data-text="questionTypes.phone">電話號碼題</span></label>
+        <label><input type="radio" name="question-type" value="time"><span data-text="questionTypes.time">時間題</span></label>
+      </fieldset>
+      <fieldset id="rate" class="pills">
+        <legend class="visually-hidden" data-text="rateLegend">語速</legend>
+        <label><input type="radio" name="rate" value="normal" checked><span data-text="rates.normal">正常</span></label>
+        <label><input type="radio" name="rate" value="slow"><span data-text="rates.slow">慢</span></label>
+      </fieldset>
+      <span id="special-only-area">
+        <label><input id="special-only" type="checkbox"> <span data-text="specialOnly">只練特殊念法題</span></label>
+        <span id="special-only-notice" aria-live="polite"></span>
+      </span>
+    </section>
+    <section id="card">
     <p id="instruction">按 ▶ 播放 聽題目，再填寫你聽到的日期</p>
-    <fieldset id="question-type">
-      <legend data-text="questionTypeLegend">題型</legend>
-      <label><input type="radio" name="question-type" value="date" checked> <span data-text="questionTypes.date">日期題</span></label>
-      <label><input type="radio" name="question-type" value="phone"> <span data-text="questionTypes.phone">電話號碼題</span></label>
-      <label><input type="radio" name="question-type" value="time"> <span data-text="questionTypes.time">時間題</span></label>
-    </fieldset>
-    <fieldset id="rate">
-      <legend data-text="rateLegend">語速</legend>
-      <label><input type="radio" name="rate" value="normal" checked> <span data-text="rates.normal">正常</span></label>
-      <label><input type="radio" name="rate" value="slow"> <span data-text="rates.slow">慢</span></label>
-    </fieldset>
-    <button id="play" class="secondary" type="button" data-text="play">▶ 播放</button>
-    <span id="special-only-area">
-      <label><input id="special-only" type="checkbox"> <span data-text="specialOnly">只練特殊念法題</span></label>
-      <span id="special-only-notice" aria-live="polite"></span>
-    </span>
-    <p id="play-status" aria-live="polite"></p>
-    <p id="rate-notice" aria-live="polite"></p>
-    <p id="voice-error" role="alert"></p>
-    <p id="play-error" role="alert"></p>
+    <div id="play-row">
+      <button id="play" type="button" data-text="play">▶ 播放</button>
+      <p id="status" aria-live="polite"></p>
+    </div>
     <form id="answer" novalidate>
       <div id="date-fields">
       <label><span data-text="dayLabel">日</span> <input id="day" type="number" inputmode="numeric" min="1" max="31" aria-describedby="day-error"></label>
@@ -66,13 +68,16 @@
       <p id="result-message"></p>
       <p id="result-date"></p>
       <p id="result-fr" lang="fr"></p>
-      <p id="result-mine"></p>
-      <p id="result-wrong-segments"></p>
-      <ul id="result-notes"></ul>
+      <div id="result-meta">
+        <p id="result-mine"></p>
+        <p id="result-wrong-segments"></p>
+        <ul id="result-notes"></ul>
+      </div>
     </section>
     <section id="next-area">
       <button id="next" class="secondary" type="button" data-text="next">下一題</button>
       <span id="next-hint"></span>
+    </section>
     </section>
   </main>
   <script type="module" src="app.js"></script>
