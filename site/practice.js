@@ -8,15 +8,20 @@ const DAYS_IN_MONTH = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 const UNITS = ['', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix',
   'onze', 'douze', 'treize', 'quatorze', 'quinze', 'seize', 'dix-sept', 'dix-huit', 'dix-neuf'];
 
-function dayWord(day) {
-  if (day === 1) return 'premier';
-  if (day < 20) return UNITS[day];
-  const tens = day < 30 ? 'vingt' : 'trente';
-  const unit = day % 10;
-  if (unit === 0) return tens;
-  if (unit === 1) return `${tens} et un`;
-  return `${tens}-${UNITS[unit]}`;
+// BR-007: 10–99 in standard French; a 段 starting with 0 is 'zéro' + its digit.
+const TENS = ['', 'dix', 'vingt', 'trente', 'quarante', 'cinquante', 'soixante'];
+function numberWord(n) {
+  if (n < 20) return UNITS[n];
+  if (n < 70) {
+    const unit = n % 10;
+    const tens = TENS[Math.floor(n / 10)];
+    if (unit === 0) return tens;
+    return unit === 1 ? `${tens} et un` : `${tens}-${UNITS[unit]}`;
+  }
+  if (n < 80) return n === 71 ? 'soixante et onze' : `soixante-${UNITS[n - 60]}`;
+  return n === 80 ? 'quatre-vingts' : `quatre-vingt-${UNITS[n - 80]}`;
 }
+const dayWord = (day) => (day === 1 ? 'premier' : numberWord(day));
 
 const frenchText = ({ day, month }) => `le ${dayWord(day)} ${MONTHS[month - 1]}`;
 
@@ -56,29 +61,29 @@ function drawPhone(random) {
   for (let i = 0; i < 8; i++) number += Math.floor(random() * 10);
   return number;
 }
-// BR-007: 10–99 in standard French; a 段 starting with 0 is 'zéro' + its digit.
-const TENS = ['', 'dix', 'vingt', 'trente', 'quarante', 'cinquante', 'soixante'];
-function numberWord(n) {
-  if (n < 20) return UNITS[n];
-  if (n < 70) {
-    const unit = n % 10;
-    const tens = TENS[Math.floor(n / 10)];
-    if (unit === 0) return tens;
-    return unit === 1 ? `${tens} et un` : `${tens}-${UNITS[unit]}`;
-  }
-  if (n < 80) return n === 71 ? 'soixante et onze' : `soixante-${UNITS[n - 60]}`;
-  return n === 80 ? 'quatre-vingts' : `quatre-vingt-${UNITS[n - 80]}`;
-}
 const segmentsOf = (number) => number.match(/\d\d/g);
 const segmentWord = (seg) => (seg[0] === '0' ? `zéro ${seg[1] === '0' ? 'zéro' : UNITS[Number(seg[1])]}` : numberWord(Number(seg)));
 const phoneFrench = (number) => segmentsOf(number).map(segmentWord).join(', ');
 const taiwanPhone = (number) => `${number.slice(0, 4)} ${number.slice(4, 7)} ${number.slice(7)}`;
-const spokenText = (q) => (q.type === 'phone' ? phoneFrench(q.number) : frenchText(q));
 
 const chineseDate = (day, month) => `${month} 月 ${day} 日`;
-const INSTRUCTIONS = {
-  date: '按 ▶ 播放 聽題目，再填寫你聽到的日期',
-  phone: '按 ▶ 播放 聽題目，再填寫你聽到的電話號碼',
+
+// Everything that differs per 題型 (LST-004). A new 題型 is added here.
+const QUESTION_TYPES = {
+  date: {
+    instruction: '按 ▶ 播放 聽題目，再填寫你聽到的日期',
+    showSpecialOnly: true,
+    draw: (random, { specialOnly }) => ({ type: 'date', ...drawDate(random, specialOnly) }),
+    same: (a, b) => a.day === b.day && a.month === b.month,
+    spokenText: frenchText,
+  },
+  phone: {
+    instruction: '按 ▶ 播放 聽題目，再填寫你聽到的電話號碼',
+    showSpecialOnly: false,
+    draw: (random) => ({ type: 'phone', number: drawPhone(random) }),
+    same: (a, b) => a.number === b.number,
+    spokenText: (q) => phoneFrench(q.number),
+  },
 };
 const isBlank = (v) => v === null || v === undefined || v === '' || Number.isNaN(v);
 
@@ -98,17 +103,11 @@ export function createPractice({ random, speaker }) {
   let questionType = 'date'; // LST-004: 'date' | 'phone'
 
   function drawQuestionUnlikePrevious() {
-    if (questionType === 'phone') {
-      let number;
-      do number = drawPhone(random);
-      while (question?.type === 'phone' && question.number === number);
-      question = { type: 'phone', number };
-    } else {
-      let next;
-      do next = drawDate(random, specialOnly);
-      while (question?.type === 'date' && question.day === next.day && question.month === next.month);
-      question = { type: 'date', day: next.day, month: next.month };
-    }
+    const kind = QUESTION_TYPES[questionType];
+    let next;
+    do next = kind.draw(random, { specialOnly });
+    while (question?.type === questionType && kind.same(question, next));
+    question = next;
     questionId += 1;
   }
 
@@ -118,7 +117,7 @@ export function createPractice({ random, speaker }) {
   }
 
   // BR-008: spaces are ignored; blank, non-digits and not-10-digits are not judged.
-  function checkPhone(answer) {
+  function judgePhone(answer) {
     const digits = String(answer ?? '').replace(/\s/g, '');
     if (digits === '') return phoneError('請填寫電話號碼');
     if (!/^\d+$/.test(digits)) return phoneError('只能填數字');
@@ -127,8 +126,9 @@ export function createPractice({ random, speaker }) {
     const isCorrect = digits === question.number;
     score.answered += 1;
     if (isCorrect) score.correct += 1;
+    const yourSegments = segmentsOf(digits);
     const wrongSegments = segmentsOf(question.number)
-      .map((correct, i) => ({ segment: i + 1, correct, yours: segmentsOf(digits)[i] }))
+      .map((correct, i) => ({ segment: i + 1, correct, yours: yourSegments[i] }))
       .filter((s) => s.correct !== s.yours);
     result = {
       isCorrect,
@@ -150,8 +150,8 @@ export function createPractice({ random, speaker }) {
     const hasVoice = speaker.hasFrenchVoice();
     return {
       questionType,
-      showSpecialOnly: questionType === 'date',
-      instruction: INSTRUCTIONS[questionType],
+      showSpecialOnly: QUESTION_TYPES[questionType].showSpecialOnly,
+      instruction: QUESTION_TYPES[questionType].instruction,
       specialOnly,
       specialOnlyNotice,
       questionId,
@@ -182,7 +182,7 @@ export function createPractice({ random, speaker }) {
     play() {
       // Always try: Chrome can speak French by lang even when getVoices() lists no French voice.
       speaker.stop();
-      speaker.speak(spokenText(question), rate);
+      speaker.speak(QUESTION_TYPES[questionType].spokenText(question), rate);
       playing = true;
       playError = null;
       rateNotice = null;
@@ -248,10 +248,14 @@ export function createPractice({ random, speaker }) {
       playError = null;
       return view();
     },
-    // 日期題: check(day, month). 電話號碼題: check(phoneText).
+    // 電話號碼題 only; ignored in another 題型.
+    checkPhone(text) {
+      if (result || questionType !== 'phone') return view();
+      return judgePhone(text);
+    },
+    // 日期題 only; ignored in another 題型.
     check(day, month) {
-      if (result) return view();
-      if (questionType === 'phone') return checkPhone(day);
+      if (result || questionType !== 'date') return view();
       const missing = [];
       if (isBlank(day)) missing.push('day');
       if (isBlank(month)) missing.push('month');

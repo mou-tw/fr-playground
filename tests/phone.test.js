@@ -55,7 +55,7 @@ test('et un / 60s / 90s / teens read in standard French (US-007-A7, BR-007)', ()
   const { practice, speaker } = phonePractice('0921617790', '0991101710');
   practice.play();
   assert.equal(lastSpoken(speaker).text, 'zéro neuf, vingt et un, soixante et un, soixante-dix-sept, quatre-vingt-dix');
-  practice.check('0921617790');
+  practice.checkPhone('0921617790');
   practice.next();
   practice.play();
   assert.equal(lastSpoken(speaker).text, 'zéro neuf, quatre-vingt-onze, dix, dix-sept, dix');
@@ -64,7 +64,7 @@ test('et un / 60s / 90s / teens read in standard French (US-007-A7, BR-007)', ()
 test('blank number: 「請填寫電話號碼」, not judged (US-007-A4, SC-022)', () => {
   const { practice } = phonePractice('0912345678');
   for (const blank of ['', '   ', undefined]) {
-    const v = practice.check(blank);
+    const v = practice.checkPhone(blank);
     assert.deepEqual(v.error, { fields: ['phone'], at: 'phone', message: '請填寫電話號碼' });
     assert.equal(v.result, null);
     assert.deepEqual(v.score, { correct: 0, answered: 0 });
@@ -73,7 +73,7 @@ test('blank number: 「請填寫電話號碼」, not judged (US-007-A4, SC-022)'
 
 test('characters other than digits and spaces: 「只能填數字」, not judged (US-007-A3, SC-021)', () => {
   const { practice } = phonePractice('0912345678');
-  const v = practice.check('0912-345-678');
+  const v = practice.checkPhone('0912-345-678');
   assert.deepEqual(v.error, { fields: ['phone'], at: 'phone', message: '只能填數字' });
   assert.equal(v.result, null);
   assert.deepEqual(v.score, { correct: 0, answered: 0 });
@@ -82,7 +82,7 @@ test('characters other than digits and spaces: 「只能填數字」, not judged
 test('not 10 digits (too few or too many): 「請填 10 碼數字」, not judged (US-007-A2, SC-020)', () => {
   const { practice } = phonePractice('0912345678');
   for (const answer of ['09123456', '09123456789', '0912 345 67']) {
-    const v = practice.check(answer);
+    const v = practice.checkPhone(answer);
     assert.deepEqual(v.error, { fields: ['phone'], at: 'phone', message: '請填 10 碼數字' });
     assert.equal(v.result, null);
     assert.deepEqual(v.score, { correct: 0, answered: 0 });
@@ -94,7 +94,7 @@ const P1_FR = 'zéro neuf, douze, trente-quatre, cinquante-six, soixante-dix-hui
 test('same 10 digits, with or without spaces: 「答對了！」 + 0912 345 678 (US-007-A1, SC-018)', () => {
   for (const answer of ['0912345678', '0912 345 678', '09 12 34 56 78']) {
     const { practice } = phonePractice('0912345678');
-    const v = practice.check(answer);
+    const v = practice.checkPhone(answer);
     assert.equal(v.error, null);
     assert.equal(v.phase, 'checked');
     assert.equal(v.inputsEnabled, false);
@@ -111,7 +111,7 @@ test('same 10 digits, with or without spaces: 「答對了！」 + 0912 345 678 
 
 test('wrong digits: 答錯了, your answer and the 段 heard wrong (US-007-A5, SC-019)', () => {
   const { practice } = phonePractice('0912345678');
-  const v = practice.check('0912346598');
+  const v = practice.checkPhone('0912346598');
   assert.deepEqual(v.score, { correct: 0, answered: 1 });
   assert.equal(v.result.isCorrect, false);
   assert.equal(v.result.message, '答錯了');
@@ -127,7 +127,7 @@ test('wrong digits: 答錯了, your answer and the 段 heard wrong (US-007-A5, S
 
 test('10 digits not starting with 09 are judged (wrong) (US-007-A5, BR-008)', () => {
   const { practice } = phonePractice('0912345678');
-  const v = practice.check('1912345678');
+  const v = practice.checkPhone('1912345678');
   assert.equal(v.result.isCorrect, false);
   assert.equal(v.result.wrongSegmentsText, '聽錯：09（你填 19）');
   assert.deepEqual(v.score, { correct: 0, answered: 1 });
@@ -135,8 +135,8 @@ test('10 digits not starting with 09 are judged (wrong) (US-007-A5, BR-008)', ()
 
 test('a question can be checked only once (US-007-A1)', () => {
   const { practice } = phonePractice('0912345678');
-  practice.check('0000000000');
-  const v = practice.check('0912345678');
+  practice.checkPhone('0000000000');
+  const v = practice.checkPhone('0912345678');
   assert.equal(v.result.isCorrect, false);
   assert.deepEqual(v.score, { correct: 0, answered: 1 });
 });
@@ -173,7 +173,7 @@ test('switching before checking clears a field error (US-007-A6, BR-009)', () =>
   assert.ok(p.check('', '').error);
   const v = p.setQuestionType('phone');
   assert.equal(v.error, null);
-  assert.ok(p.check('').error);
+  assert.ok(p.checkPhone('').error);
   const back = p.setQuestionType('date');
   assert.equal(back.error, null);
   assert.equal(back.questionType, 'date');
@@ -183,7 +183,7 @@ test('switching before checking clears a field error (US-007-A6, BR-009)', () =>
 test('choosing the current 題型 changes nothing (US-007-A6, BR-009)', () => {
   const { practice, speaker } = phonePractice('0912345678');
   practice.play();
-  const checked = practice.check('0912345678');
+  const checked = practice.checkPhone('0912345678');
   speaker.calls.length = 0;
   const v = practice.setQuestionType('phone');
   assert.deepEqual(speaker.calls, []);
@@ -196,7 +196,7 @@ test('score counts both 題型 together (US-007-A6, BR-009)', () => {
   p.start();
   p.check(14, 7);
   p.setQuestionType('phone');
-  p.check('0912345679');
+  p.checkPhone('0912345679');
   const v = p.setQuestionType('date');
   assert.deepEqual(v.score, { correct: 1, answered: 2 });
   assert.deepEqual(p.check(3, 3).score, { correct: 2, answered: 3 });
@@ -204,9 +204,9 @@ test('score counts both 題型 together (US-007-A6, BR-009)', () => {
 
 test('next 電話號碼題 is never the same number as the previous one (US-007-A1, BR-006)', () => {
   const { practice } = phonePractice('0912345678', '0912345678', '0987654321');
-  practice.check('0912345678');
+  practice.checkPhone('0912345678');
   practice.next();
-  assert.equal(practice.check('0987654321').result.isCorrect, true);
+  assert.equal(practice.checkPhone('0987654321').result.isCorrect, true);
 });
 
 test('drawn numbers are always 09 + 8 digits (BR-006)', () => {
@@ -214,7 +214,7 @@ test('drawn numbers are always 09 + 8 digits (BR-006)', () => {
   p.start();
   p.setQuestionType('phone');
   for (let i = 0; i < 300; i++) {
-    const r = p.check('0000000000').result;
+    const r = p.checkPhone('0000000000').result;
     assert.match(r.correctPhone, /^09\d\d \d{3} \d{3}$/);
     p.next();
   }
@@ -246,7 +246,7 @@ test('toggling 只練特殊念法題 in 電話號碼題 only remembers it (US-00
   assert.equal(v.questionId, phone.questionId);
   assert.equal(v.specialOnly, true);
   assert.equal(v.specialOnlyNotice, null);
-  const checked = p.check('0912345678');
+  const checked = p.checkPhone('0912345678');
   assert.equal(checked.result.isCorrect, true);
   assert.equal(p.setSpecialOnly(false).specialOnlyNotice, null);
   p.setSpecialOnly(true);

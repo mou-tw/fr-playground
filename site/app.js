@@ -75,7 +75,7 @@ $('question-type').addEventListener('change', (e) => render((current = practice.
 $('answer').addEventListener('submit', (e) => {
   e.preventDefault();
   render((current = current.questionType === 'phone'
-    ? practice.check($('phone').value)
+    ? practice.checkPhone($('phone').value)
     : practice.check($('day').value, $('month').value)));
 });
 const goNext = () => render((current = practice.next()));
