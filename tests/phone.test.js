@@ -253,3 +253,29 @@ test('toggling 只練特殊念法題 in 電話號碼題 only remembers it (US-00
   p.setQuestionType('date');
   assert.notEqual(p.check(1, 1).result.pattern, 'normal');
 });
+
+test('each check action is ignored in the other 題型 (US-007-A1, US-001)', () => {
+  const p = createPractice({ random: fakeRandom([...pickDate(14, 7), ...pickPhone('0912345678')]), speaker: fakeSpeaker() });
+  const date = p.start();
+  assert.deepEqual(p.checkPhone('0912345678'), date);
+  const phone = p.setQuestionType('phone');
+  assert.deepEqual(p.check(14, 7), phone);
+  assert.deepEqual(p.check(14, 7).score, { correct: 0, answered: 0 });
+});
+
+// SCR-001 result lines: the French part comes separately so the page can mark it lang="fr".
+test('result lines for 電話號碼題 答對 and 答錯 (SCR-001, US-007-A1, US-007-A5)', () => {
+  const right = phonePractice('0912345678').practice.checkPhone('0912345678');
+  assert.deepEqual(right.resultLines, { correct: ['0912 345 678'], fr: P1_FR });
+  const wrong = phonePractice('0912345678').practice.checkPhone('0912346598');
+  assert.deepEqual(wrong.resultLines, { correct: ['正確答案：0912 345 678（', { fr: P1_FR }, '）'], fr: null });
+});
+
+test('result lines for 日期題 答對 and 答錯 keep the French on its own line (SCR-001, US-001-A3)', () => {
+  const right = createPractice({ random: fakeRandom(pickDate(14, 7)), speaker: fakeSpeaker() });
+  assert.equal(right.start().resultLines, null);
+  assert.deepEqual(right.check(14, 7).resultLines, { correct: ['7 月 14 日'], fr: 'le quatorze juillet' });
+  const wrong = createPractice({ random: fakeRandom(pickDate(14, 7)), speaker: fakeSpeaker() });
+  wrong.start();
+  assert.deepEqual(wrong.check(14, 6).resultLines, { correct: ['正確答案：7 月 14 日'], fr: 'le quatorze juillet' });
+});

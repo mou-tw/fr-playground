@@ -76,6 +76,8 @@ const QUESTION_TYPES = {
     draw: (random, { specialOnly }) => ({ type: 'date', ...drawDate(random, specialOnly) }),
     same: (a, b) => a.day === b.day && a.month === b.month,
     spokenText: frenchText,
+    // SCR-001: the French stays on its own line.
+    resultLines: (r) => ({ correct: [r.isCorrect ? r.correctDate : `正確答案：${r.correctDate}`], fr: r.textFr }),
   },
   phone: {
     instruction: '按 ▶ 播放 聽題目，再填寫你聽到的電話號碼',
@@ -83,6 +85,10 @@ const QUESTION_TYPES = {
     draw: (random) => ({ type: 'phone', number: drawPhone(random) }),
     same: (a, b) => a.number === b.number,
     spokenText: (q) => phoneFrench(q.number),
+    // SCR-001: 答錯 puts the French in brackets after 「正確答案：0912 345 678」 on one line.
+    resultLines: (r) => (r.isCorrect
+      ? { correct: [r.correctPhone], fr: r.textFr }
+      : { correct: [`正確答案：${r.correctPhone}（`, { fr: r.textFr }, '）'], fr: null }),
   },
 };
 const isBlank = (v) => v === null || v === undefined || v === '' || Number.isNaN(v);
@@ -160,6 +166,8 @@ export function createPractice({ random, speaker }) {
       score: { ...score },
       error,
       result,
+      // Result text to place as is; { fr } parts and fr are French (lang="fr").
+      resultLines: result && QUESTION_TYPES[questionType].resultLines(result),
       canPlay: true,
       voiceError: hasVoice || !voicesLoaded ? null : '你的瀏覽器沒有法文語音，請改用 Chrome、Edge 或 Safari',
       rate,

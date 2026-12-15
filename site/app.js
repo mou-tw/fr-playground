@@ -45,16 +45,9 @@ function render(view) {
   $('result').hidden = !r;
   if (r) {
     $('result-message').textContent = r.message;
-    if (phone) {
-      // SCR-001: 答錯 shows 「正確答案：0912 345 678（zéro neuf, …）」 on one line.
-      const fr = Object.assign(document.createElement('span'), { lang: 'fr', textContent: r.textFr });
-      if (r.isCorrect) $('result-date').replaceChildren(r.correctPhone);
-      else $('result-date').replaceChildren(`正確答案：${r.correctPhone}（`, fr, '）');
-      $('result-fr').textContent = r.isCorrect ? r.textFr : '';
-    } else {
-      $('result-date').textContent = r.isCorrect ? r.correctDate : `正確答案：${r.correctDate}`;
-      $('result-fr').textContent = r.textFr;
-    }
+    const french = (text) => Object.assign(document.createElement('span'), { lang: 'fr', textContent: text });
+    $('result-date').replaceChildren(...view.resultLines.correct.map((part) => (typeof part === 'string' ? part : french(part.fr))));
+    $('result-fr').textContent = view.resultLines.fr ?? '';
     $('result-wrong-segments').textContent = r.wrongSegmentsText ?? '';
     $('result-mine').textContent = r.yourAnswer ? `你的答案：${r.yourAnswer}` : '';
     $('result-notes').replaceChildren(...r.patternNotes.map((n) => Object.assign(document.createElement('li'), { textContent: n })));
