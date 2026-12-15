@@ -50,7 +50,35 @@ function drawDate(random, specialOnly = false) {
   const pool = special ? SPECIAL_DATES : NORMAL_DATES;
   return pool[Math.floor(random() * pool.length)];
 }
+// 電話號碼題 (BR-006): '09' then 8 random digits.
+function drawPhone(random) {
+  let number = '09';
+  for (let i = 0; i < 8; i++) number += Math.floor(random() * 10);
+  return number;
+}
+// BR-007: 10–99 in standard French; a 段 starting with 0 is 'zéro' + its digit.
+const TENS = ['', 'dix', 'vingt', 'trente', 'quarante', 'cinquante', 'soixante'];
+function numberWord(n) {
+  if (n < 20) return UNITS[n];
+  if (n < 70) {
+    const unit = n % 10;
+    const tens = TENS[Math.floor(n / 10)];
+    if (unit === 0) return tens;
+    return unit === 1 ? `${tens} et un` : `${tens}-${UNITS[unit]}`;
+  }
+  if (n < 80) return n === 71 ? 'soixante et onze' : `soixante-${UNITS[n - 60]}`;
+  return n === 80 ? 'quatre-vingts' : `quatre-vingt-${UNITS[n - 80]}`;
+}
+const segmentsOf = (number) => number.match(/\d\d/g);
+const segmentWord = (seg) => (seg[0] === '0' ? `zéro ${seg[1] === '0' ? 'zéro' : UNITS[Number(seg[1])]}` : numberWord(Number(seg)));
+const phoneFrench = (number) => segmentsOf(number).map(segmentWord).join(', ');
+const spokenText = (q) => (q.type === 'phone' ? phoneFrench(q.number) : frenchText(q));
+
 const chineseDate = (day, month) => `${month} 月 ${day} 日`;
+const INSTRUCTIONS = {
+  date: '按 ▶ 播放 聽題目，再填寫你聽到的日期',
+  phone: '按 ▶ 播放 聽題目，再填寫你聽到的電話號碼',
+};
 const isBlank = (v) => v === null || v === undefined || v === '' || Number.isNaN(v);
 
 export function createPractice({ random, speaker }) {
@@ -66,12 +94,20 @@ export function createPractice({ random, speaker }) {
   let specialOnlyNotice = null;
   let questionId = 0; // bumps on every new question; the UI clears inputs when it changes
   let voicesLoaded = false;
+  let questionType = 'date'; // LST-004: 'date' | 'phone'
 
   function drawQuestionUnlikePrevious() {
-    let next;
-    do next = drawDate(random, specialOnly);
-    while (question && question.day === next.day && question.month === next.month);
-    question = { day: next.day, month: next.month };
+    if (questionType === 'phone') {
+      let number;
+      do number = drawPhone(random);
+      while (question?.type === 'phone' && question.number === number);
+      question = { type: 'phone', number };
+    } else {
+      let next;
+      do next = drawDate(random, specialOnly);
+      while (question?.type === 'date' && question.day === next.day && question.month === next.month);
+      question = { type: 'date', day: next.day, month: next.month };
+    }
     questionId += 1;
   }
 
@@ -79,6 +115,9 @@ export function createPractice({ random, speaker }) {
     const checked = result !== null;
     const hasVoice = speaker.hasFrenchVoice();
     return {
+      questionType,
+      showSpecialOnly: questionType === 'date',
+      instruction: INSTRUCTIONS[questionType],
       specialOnly,
       specialOnlyNotice,
       questionId,
@@ -109,7 +148,7 @@ export function createPractice({ random, speaker }) {
     play() {
       // Always try: Chrome can speak French by lang even when getVoices() lists no French voice.
       speaker.stop();
-      speaker.speak(frenchText(question), rate);
+      speaker.speak(spokenText(question), rate);
       playing = true;
       playError = null;
       rateNotice = null;
@@ -134,6 +173,19 @@ export function createPractice({ random, speaker }) {
         error = null;
         drawQuestionUnlikePrevious();
       }
+      return view();
+    },
+    // BR-009: switching to the other 題型 replaces the question at once, even after checking.
+    setQuestionType(type) {
+      if (type === questionType) return view();
+      questionType = type;
+      speaker.stop();
+      playing = false;
+      result = null;
+      error = null;
+      playError = null;
+      specialOnlyNotice = null;
+      drawQuestionUnlikePrevious();
       return view();
     },
     // Voices load asynchronously; only judge "no French voice" once loading finished (BR-005).

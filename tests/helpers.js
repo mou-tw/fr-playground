@@ -13,6 +13,12 @@ export function pickDate(day, month) {
   if (i < 0) throw new Error(`invalid date ${day}/${month}`);
   return [special >= 0 ? 0.1 : 0.9, (i + 0.5) / pool.length];
 }
+// pickPhone('0912345678') makes the fake random source draw that 電話號碼題:
+// '09' is fixed, then one draw per remaining digit (digit = floor(r * 10)).
+export function pickPhone(number) {
+  if (!/^09\d{8}$/.test(number)) throw new Error(`invalid phone ${number}`);
+  return [...number.slice(2)].map((d) => (Number(d) + 0.5) / 10);
+}
 export function fakeSpeaker({ hasFrench = true } = {}) {
   const calls = [];
   return {
