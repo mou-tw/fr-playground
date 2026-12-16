@@ -158,7 +158,6 @@ test('switching to 價格題 while playing: speech stops, new question, cleared,
   assert.deepEqual(v.priceRange, { min: 1, max: 999 });
   assert.equal(v.priceRangeError, null);
   assert.equal(v.priceSettingsNotice, null);
-  assert.equal(v.instruction, '按 ▶ 播放 聽題目，再填寫你聽到的金額');
   practice.play();
   assert.equal(lastSpoken(speaker).text, 'quatre-vingt-dix-sept euros');
 });
@@ -278,7 +277,6 @@ test('Français: labels, messages and notes in French, amounts still written 97 
   assert.equal(fr.text.currencyLegend, 'Devise');
   assert.deepEqual(fr.text.currencies, { euro: 'Euro', dollar: 'Dollar' });
   assert.equal(fr.text.priceRangeLabel, 'Fourchette');
-  assert.equal(fr.instruction, 'Appuyez sur ▶ pour écouter, puis saisissez le montant entendu');
   assert.equal(practice.checkPrice('').error.message, 'Saisissez le montant');
   assert.equal(practice.checkPrice('23,50').error.message, 'Nombres entiers uniquement');
   assert.equal(practice.setPriceRange(100, 20).priceRangeError.message,

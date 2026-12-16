@@ -11,10 +11,11 @@ button:disabled { opacity: 0.5; }
 button.primary { background: var(--blue); color: #fff; border: 1px solid var(--blue); font-weight: bold; border-radius: 8px; }
 button.secondary { background: #fff; color: var(--blue); border: 1px solid var(--blue); border-radius: 8px; }
 
-/* C: score sits in the heading row */
-#page-head { display: flex; align-items: center; gap: 0.5rem 0.75rem; flex-wrap: wrap; }
-#page-head h1 { font-size: 1.35rem; margin: 0; flex: 1; }
-#score { color: var(--muted); font-size: 0.95rem; font-variant-numeric: tabular-nums; }
+/* Header: title and 介面語言 on row 1, the score on row 2 */
+#page-head { display: flex; align-items: center; gap: 0.3rem 0.75rem; flex-wrap: wrap; }
+#page-head h1 { font-size: 1.35rem; margin: 0; flex: 1; white-space: nowrap; }
+#language { flex: none; }
+#score { flex-basis: 100%; color: var(--muted); font-size: 0.95rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* B: settings as one row of pills, same look as the language switch */
 #language, .pills { display: inline-flex; border: 1px solid var(--blue); border-radius: 999px; overflow: hidden; margin: 0; padding: 0; }
@@ -37,7 +38,6 @@ button.secondary { background: #fff; color: var(--blue); border: 1px solid var(-
 
 /* F: everything about the current question in one card */
 #card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 1.1rem; }
-#instruction { color: var(--muted); font-size: 0.95rem; margin-bottom: 0.8rem; }
 /* A: one status line beside play */
 #play-row { display: flex; align-items: center; gap: 0.75rem; }
 #play { background: var(--blue); color: #fff; border: 0; border-radius: 999px; padding: 0.6rem 1.2rem; font-weight: bold; flex: none; }

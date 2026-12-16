@@ -92,7 +92,6 @@ test('switching to 時間題 while playing: speech stops, new question, cleared,
   assert.deepEqual(v.score, { correct: 1, answered: 1 });
   assert.equal(v.showSpecialOnly, false);
   assert.equal(v.specialOnly, true);
-  assert.equal(v.instruction, '按 ▶ 播放 聽題目，再填寫你聽到的是幾點');
   practice.play();
   assert.equal(lastSpoken(speaker).text, 'à vingt heures');
 });

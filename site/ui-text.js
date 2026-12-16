@@ -5,7 +5,7 @@ const FR_MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juill
 export const UI_TEXT = {
   zh: {
     htmlLang: 'zh-Hant',
-    title: '日期聽力練習',
+    title: '法文聽力練習',
     languageSwitch: '介面語言',
     score: (correct, answered) => `本次：答對 ${correct}／${answered} 題`,
     questionTypeLegend: '題型',
@@ -28,12 +28,6 @@ export const UI_TEXT = {
     priceMaxLabel: '最大',
     check: '對答案',
     next: '下一題',
-    instruction: {
-      date: '按 ▶ 播放 聽題目，再填寫你聽到的日期',
-      phone: '按 ▶ 播放 聽題目，再填寫你聽到的電話號碼',
-      time: '按 ▶ 播放 聽題目，再填寫你聽到的是幾點',
-      price: '按 ▶ 播放 聽題目，再填寫你聽到的金額',
-    },
     errors: {
       dateMissing: '請填寫日期和月份',
       dayRange: '日要填 1～31',
@@ -68,15 +62,15 @@ export const UI_TEXT = {
   },
   fr: {
     htmlLang: 'fr',
-    title: 'Exercice d’écoute',
+    title: 'Écoute du français',
     languageSwitch: 'Langue de l’interface',
-    score: (correct, answered) => `Cette session : ${correct} / ${answered} bonnes réponses`,
+    score: (correct, answered) => `Session : ✓ ${correct} / ${answered}`,
     questionTypeLegend: 'Type de question',
-    questionTypes: { date: 'Dates', phone: 'Numéros de téléphone', time: 'Heures', price: 'Prix' },
+    questionTypes: { date: 'Dates', phone: 'Téléphone', time: 'Heures', price: 'Prix' },
     rateLegend: 'Vitesse',
     rates: { normal: 'Normale', slow: 'Lente' },
     play: '▶ Écouter',
-    specialOnly: 'Seulement les cas particuliers',
+    specialOnly: 'Cas particuliers',
     dayLabel: 'Jour',
     monthLabel: 'Mois',
     monthUnset: '— choisir —',
@@ -91,12 +85,6 @@ export const UI_TEXT = {
     priceMaxLabel: 'Maximum',
     check: 'Vérifier',
     next: 'Question suivante',
-    instruction: {
-      date: 'Appuyez sur ▶ pour écouter, puis saisissez la date entendue',
-      phone: 'Appuyez sur ▶ pour écouter, puis saisissez le numéro entendu',
-      time: 'Appuyez sur ▶ pour écouter, puis saisissez l’heure entendue',
-      price: 'Appuyez sur ▶ pour écouter, puis saisissez le montant entendu',
-    },
     errors: {
       dateMissing: 'Saisissez le jour et le mois',
       dayRange: 'Le jour doit être entre 1 et 31',

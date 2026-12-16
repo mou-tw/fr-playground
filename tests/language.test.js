@@ -9,8 +9,8 @@ const practiceOn = (values) => createPractice({ random: fakeRandom(values), spea
 test('the 介面語言 starts as 中文', () => {
   const v = practiceOn(pickDate(14, 7)).start();
   assert.equal(v.language, 'zh');
-  assert.equal(v.text.title, '日期聽力練習');
-  assert.equal(v.instruction, '按 ▶ 播放 聽題目，再填寫你聽到的日期');
+  assert.equal(v.text.title, '法文聽力練習');
+  assert.equal('instruction' in v, false);
   assert.equal(v.scoreText, '本次：答對 0／0 題');
 });
 
@@ -21,7 +21,9 @@ test('switching to Français changes the texts but keeps the question, score and
   const v = practice.setLanguage('fr');
   assert.equal(v.language, 'fr');
   assert.equal(v.text.check, 'Vérifier');
-  assert.equal(v.instruction, 'Appuyez sur ▶ pour écouter, puis saisissez la date entendue');
+  assert.equal(v.text.title, 'Écoute du français');
+  assert.deepEqual(v.text.questionTypes, { date: 'Dates', phone: 'Téléphone', time: 'Heures', price: 'Prix' });
+  assert.equal(v.text.specialOnly, 'Cas particuliers');
   assert.equal(v.rateNotice, 'Réécoutez (▶) pour la vitesse lente');
   assert.equal(v.nextHint, 'Vérifiez d’abord votre réponse');
   assert.equal(v.questionId, before.questionId);
@@ -38,7 +40,7 @@ test('a shown result and error follow the language switch, both ways', () => {
   assert.equal(fr.result.message, 'Ce n’est pas ça');
   assert.deepEqual(fr.resultLines, { correct: ['Bonne réponse : 14 juillet'], fr: 'le quatorze juillet' });
   assert.equal(fr.yourAnswerLine, 'Votre réponse : 1er juillet');
-  assert.equal(fr.scoreText, 'Cette session : 0 / 1 bonnes réponses');
+  assert.equal(fr.scoreText, 'Session : ✓ 0 / 1');
   const zh = practice.setLanguage('zh');
   assert.deepEqual(zh.resultLines, { correct: ['正確答案：7 月 14 日'], fr: 'le quatorze juillet' });
   assert.equal(zh.yourAnswerLine, '你的答案：7 月 1 日');

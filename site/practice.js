@@ -307,7 +307,6 @@ export function createPractice({ random, speaker }) {
       questionType,
       showSpecialOnly: kind.showSpecialOnly,
       answerFields: [...kind.answerFields],
-      instruction: text.instruction[questionType],
       specialOnly,
       specialOnlyNotice: specialOnlyNotice ? text.nextQuestionNotice : null,
       questionId,

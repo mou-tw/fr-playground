@@ -32,7 +32,6 @@ function render(view) {
   $('status').textContent = status;
   $('status').classList.toggle('error', status !== '' && (status === view.playError || status === view.voiceError));
   document.querySelector(`input[name="rate"][value="${view.rate}"]`).checked = true;
-  $('instruction').textContent = view.instruction;
   document.querySelector(`input[name="question-type"][value="${view.questionType}"]`).checked = true;
   // Each 題型 radio has its answer fields in '<題型>-fields'.
   document.querySelectorAll('input[name="question-type"]').forEach((r) => { $(`${r.value}-fields`).hidden = r.value !== view.questionType; });
