@@ -1,6 +1,7 @@
 // SCR-001 thin renderer: turns user input into Practice actions and draws the returned view state.
 import { createPractice } from './practice.js';
 import { createBrowserSpeaker } from './browser-speaker.js';
+import { UI_TEXT } from './ui-text.js';
 
 const $ = (id) => document.getElementById(id);
 const speaker = createBrowserSpeaker({
@@ -13,10 +14,12 @@ const practice = createPractice({ random: Math.random, speaker });
 function renderTexts(view) {
   document.documentElement.lang = view.text.htmlLang;
   document.title = view.text.title;
-  $('language').setAttribute('aria-label', view.text.languageSwitch);
+  // 介面語言: one button that names the other language and switches to it.
+  const other = view.text.switchLanguage;
+  Object.assign($('language'), { textContent: other.label, lang: UI_TEXT[other.to].htmlLang, title: view.text.languageSwitch });
+  $('language').dataset.language = other.to;
   $('price-min').setAttribute('aria-label', view.text.priceMinLabel);
   $('price-max').setAttribute('aria-label', view.text.priceMaxLabel);
-  document.querySelectorAll('#language button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.language === view.language));
   document.querySelectorAll('[data-text]').forEach((el) => {
     el.textContent = el.dataset.text.split('.').reduce((t, key) => t[key], view.text);
   });
@@ -44,10 +47,15 @@ function render(view) {
   renderTexts(view);
   $('score').textContent = view.scoreText;
   $('play').disabled = !view.canPlay;
-  // One status line beside play: a failure first, then 播放中…, then the rate notice, then the voice warning.
-  const status = view.playError ?? view.playStatus ?? view.rateNotice ?? view.voiceError ?? '';
-  $('status').textContent = status;
-  $('status').classList.toggle('error', status !== '' && (status === view.playError || status === view.voiceError));
+  $('score-bar').firstElementChild.style.width = `${view.score.answered ? (view.score.correct / view.score.answered) * 100 : 0}%`;
+  // Player bar: 播放中… or the rate notice; a failure or the voice warning goes in the strip below it.
+  $('status').textContent = view.playStatus ?? view.rateNotice ?? '';
+  $('voice-banner').textContent = view.playError ?? view.voiceError ?? '';
+  // 出題設定: the button shows only for a 題型 with settings; the settings open and close with it.
+  const hasSettings = view.showPriceSettings || view.showSpecialOnly;
+  $('settings-toggle').hidden = !hasSettings;
+  $('settings-toggle').setAttribute('aria-expanded', settingsOpen);
+  $('settings').hidden = !(hasSettings && settingsOpen);
   document.querySelector(`input[name="rate"][value="${view.rate}"]`).checked = true;
   document.querySelector(`input[name="question-type"][value="${view.questionType}"]`).checked = true;
   // Each 題型 radio has its answer fields in '<題型>-fields'.
@@ -98,16 +106,15 @@ function render(view) {
 }
 
 let shownQuestionId = null;
+let settingsOpen = false;
 let current = practice.start();
 render(current);
 // Voices load asynchronously: report "no French voice" only after voiceschanged or a short wait.
 const voicesLoaded = () => render((current = practice.voicesLoaded()));
 globalThis.speechSynthesis?.addEventListener?.('voiceschanged', voicesLoaded);
 setTimeout(voicesLoaded, 1500);
-$('language').addEventListener('click', (e) => {
-  const lang = e.target.closest('button')?.dataset.language;
-  if (lang) render((current = practice.setLanguage(lang)));
-});
+$('language').addEventListener('click', (e) => render((current = practice.setLanguage(e.currentTarget.dataset.language))));
+$('settings-toggle').addEventListener('click', () => { settingsOpen = !settingsOpen; render(current); });
 $('play').addEventListener('click', () => render((current = practice.play())));
 $('rate').addEventListener('change', (e) => render((current = practice.setRate(e.target.value))));
 $('special-only').addEventListener('change', (e) => render((current = practice.setSpecialOnly(e.target.checked))));

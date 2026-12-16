@@ -12,6 +12,8 @@ test('the 介面語言 starts as 中文', () => {
   assert.equal(v.text.title, '法文聽力練習');
   assert.equal('instruction' in v, false);
   assert.equal(v.scoreText, '本次：答對 0／0 題');
+  assert.deepEqual(v.text.switchLanguage, { to: 'fr', label: 'Français' });
+  assert.equal(v.text.questionSettings, '出題設定');
 });
 
 test('switching to Français changes the texts but keeps the question, score and settings', () => {
@@ -24,6 +26,8 @@ test('switching to Français changes the texts but keeps the question, score and
   assert.equal(v.text.title, 'Écoute du français');
   assert.deepEqual(v.text.questionTypes, { date: 'Dates', phone: 'Téléphone', time: 'Heures', price: 'Prix' });
   assert.equal(v.text.specialOnly, 'Cas particuliers');
+  assert.deepEqual(v.text.switchLanguage, { to: 'zh', label: '中文' });
+  assert.equal(v.text.questionSettings, 'Questions');
   assert.equal(v.rateNotice, 'Réécoutez (▶) pour la vitesse lente');
   assert.equal(v.nextHint, 'Vérifiez d’abord votre réponse');
   assert.equal(v.questionId, before.questionId);

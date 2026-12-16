@@ -1,55 +1,78 @@
-:root { --blue: #1a5fb4; --line: #d6dde8; --muted: #5c6470; --red: #c00; --green: #1d7a3a; }
+:root { --blue: #1a5fb4; --blue-50: #eaf1fb; --line: #d6dde8; --muted: #5c6470; --red: #c00; --green: #1d7a3a; --ink: #1f2a3a; }
 body { font-family: system-ui, sans-serif; margin: 0; padding: 1rem; background: #f4f6f9; color: #1c1f24; }
-main { max-width: 32rem; margin: 0 auto; }
 button, input, select { font-size: 1.1rem; padding: 0.4rem 0.8rem; }
-button { white-space: nowrap; }
+button { white-space: nowrap; cursor: pointer; }
 p { margin: 0; }
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 [hidden] { display: none !important; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .invalid { outline: 2px solid var(--red); }
 .field-error { color: var(--red); font-size: 0.9rem; }
-button:disabled { opacity: 0.5; }
+button:disabled { opacity: 0.5; cursor: default; }
 button.primary { background: var(--blue); color: #fff; border: 1px solid var(--blue); font-weight: bold; border-radius: 8px; }
 button.secondary { background: #fff; color: var(--blue); border: 1px solid var(--blue); border-radius: 8px; }
+input:focus-visible + span { outline: 2px solid #f0a000; outline-offset: -2px; }
 
-/* Header: title and 介面語言 on row 1, the score on row 2 */
-#page-head { display: flex; align-items: center; gap: 0.3rem 0.75rem; flex-wrap: wrap; }
-#page-head h1 { font-size: 1.35rem; margin: 0; flex: 1; white-space: nowrap; }
-#language { flex: none; }
-#score { flex-basis: 100%; color: var(--muted); font-size: 0.95rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Two columns: 題型 and score on the left, everything about the current question in the card on the right */
+main { max-width: 60rem; margin: 0 auto; display: grid; grid-template-columns: 16rem minmax(0, 1fr); gap: 1.2rem; align-items: start; }
 
-/* B: settings as one row of pills, same look as the language switch */
-#language, .pills { display: inline-flex; border: 1px solid var(--blue); border-radius: 999px; overflow: hidden; margin: 0; padding: 0; }
-#language button { border: 0; border-radius: 0; padding: 0.25rem 0.8rem; font-size: 0.95rem; background: #fff; color: var(--blue); }
-#language button[aria-pressed="true"] { background: var(--blue); color: #fff; }
+/* Sidebar: title with the 介面語言 button, the 題型 list, then the score */
+#sidebar { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 1rem; position: sticky; top: 1rem;
+  display: grid; grid-template-columns: 1fr auto; grid-template-areas: "title lang" "types types" "score score" "bar bar"; align-items: center; gap: 0 0.5rem; }
+#sidebar h1 { grid-area: title; font-size: 1.15rem; margin: 0; white-space: nowrap; }
+#language { grid-area: lang; border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 0.15rem 0.65rem; font-size: 0.82rem; color: var(--muted); }
+#language:hover { border-color: var(--blue); color: var(--blue); }
+#question-type { grid-area: types; margin-top: 1rem; display: grid; gap: 0.1rem; }
+#question-type legend { font-size: 0.75rem; color: var(--muted); font-weight: 600; margin-bottom: 0.4rem; padding: 0; }
+#question-type label { cursor: pointer; }
+#question-type input { position: absolute; opacity: 0; pointer-events: none; }
+#question-type span { display: block; padding: 0.55rem 0.7rem; border-radius: 8px; }
+#question-type label:hover span { background: var(--blue-50); }
+#question-type input:checked + span { background: var(--blue); color: #fff; font-weight: 600; }
+#score { grid-area: score; margin-top: 1rem; padding-top: 0.8rem; border-top: 1px solid #eef1f5; font-weight: 700; font-variant-numeric: tabular-nums; }
+#score-bar { grid-area: bar; height: 0.4rem; background: #eef1f5; border-radius: 999px; overflow: hidden; margin-top: 0.4rem; }
+#score-bar span { display: block; height: 100%; background: var(--green); }
+
+/* Pills: 語速, 幣別, 金額區間 */
+.pills { display: inline-flex; border: 1px solid var(--blue); border-radius: 999px; overflow: hidden; }
 .pills label { cursor: pointer; }
 .pills label + label { border-left: 1px solid var(--blue); }
 .pills input { position: absolute; opacity: 0; pointer-events: none; }
-.pills span { display: block; padding: 0.3rem 0.8rem; font-size: 0.95rem; color: var(--blue); background: #fff; }
+.pills span { display: block; padding: 0.25rem 0.7rem; font-size: 0.92rem; color: var(--blue); background: #fff; white-space: nowrap; }
+.pills span span { display: inline; padding: 0; background: none; color: inherit; }
 .pills input:checked + span { background: var(--blue); color: #fff; }
-.pills input:focus-visible + span { outline: 2px solid #f0a000; outline-offset: -2px; }
-#settings { display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem; align-items: center; margin: 0.9rem 0; }
-#special-only-area { font-size: 0.95rem; color: var(--muted); }
-#special-only-notice { margin-left: 0.4rem; }
-/* 價格題 settings at the top of the card */
-#price-settings { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; font-size: 0.95rem; color: var(--muted); margin-bottom: 1rem; }
-#price-range-area { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
-#price-settings .pills span { padding: 0.3rem 0.65rem; white-space: nowrap; }
-#price-settings .pills span span { display: inline; padding: 0; background: none; color: inherit; }
+
+#card { background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+
+/* Player bar: play, 語速, status and the 出題設定 button together */
+#player { display: flex; align-items: center; gap: 0.9rem; padding: 0.9rem 1.1rem; background: var(--ink); color: #fff; }
+#play { background: #fff; color: var(--ink); border: 0; border-radius: 999px; padding: 0.6rem 1.3rem; font-weight: bold; min-width: 8.5rem; }
+#player .pills { border-color: #ffffff99; }
+#player .pills label + label { border-left-color: #ffffff99; }
+#player .pills span { background: transparent; color: #fff; }
+#player .pills input:checked + span { background: #fff; color: var(--ink); }
+#status { margin-left: auto; font-size: 0.85rem; opacity: 0.85; white-space: nowrap; }
+#settings-toggle { display: inline-flex; align-items: center; gap: 0.35rem; border: 1px solid #ffffff99; background: transparent; color: #fff; border-radius: 999px; padding: 0.35rem 0.85rem; font-size: 0.88rem; }
+#settings-toggle svg { width: 1.05em; height: 1.05em; }
+#settings-toggle:hover { background: #ffffff1a; }
+#settings-toggle[aria-expanded="true"] { background: #fff; color: var(--ink); border-color: #fff; }
+
+/* 出題設定, opened from the player bar */
+#settings { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.2rem; padding: 0.6rem 1.1rem; background: #eef2f8; border-bottom: 1px solid var(--line); font-size: 0.92rem; }
+#special-only-notice, #price-settings-notice { color: var(--muted); margin-left: 0.4rem; }
+#price-settings { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.2rem; }
+.setting { display: inline-flex; align-items: center; gap: 0.45rem; }
+.setting-label { font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
 #price-range { display: inline-flex; align-items: center; gap: 0.3rem; }
 #price-range input { width: 4.5rem; font-size: 0.95rem; padding: 0.25rem 0.5rem; border: 1px solid var(--line); border-radius: 6px; }
-#price-range-error:empty, #price-settings-notice:empty { display: none; }
+#price-range-error:empty, #price-settings-notice:empty, #special-only-notice:empty { display: none; }
 #price-range-error { flex-basis: 100%; }
 
-/* F: everything about the current question in one card */
-#card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 1.1rem; }
-/* A: one status line beside play */
-#play-row { display: flex; align-items: center; gap: 0.75rem; }
-#play { background: var(--blue); color: #fff; border: 0; border-radius: 999px; padding: 0.6rem 1.2rem; font-weight: bold; flex: none; }
-#status { color: var(--muted); font-size: 0.95rem; }
-#status.error { color: var(--red); }
+#voice-banner { background: #fdecee; color: var(--red); font-size: 0.85rem; padding: 0.4rem 1.1rem; }
+#voice-banner:empty { display: none; }
 
-#answer { display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem; align-items: flex-end; margin-top: 1rem; }
+#card-body { padding: 1.1rem; display: grid; gap: 1rem; }
+#answer { display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem; align-items: flex-end; }
 #answer > div { display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem; align-items: flex-end; }
 #answer label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.9rem; color: var(--muted); }
 #answer input, #answer select { border: 1px solid var(--line); border-radius: 6px; color: #1c1f24; }
@@ -59,14 +82,33 @@ button.secondary { background: #fff; color: var(--blue); border: 1px solid var(-
 .with-unit { display: inline-flex; align-items: center; gap: 0.3rem; color: #1c1f24; font-size: 1.1rem; }
 #check { margin-left: auto; }
 
-#result { border-top: 1px solid var(--line); margin-top: 1rem; padding-top: 0.9rem; }
+#result { background: #f7f9fc; border-radius: 10px; padding: 0.9rem 1rem; }
 #result-message { font-weight: bold; font-size: 1.1rem; }
 #result.correct #result-message { color: var(--green); }
 #result.wrong #result-message { color: var(--red); }
-#result-date { font-size: 1.25rem; font-weight: 600; margin-top: 0.3rem; }
-#result-fr { font-size: 1.1rem; }
+#result-date { font-size: 1.15rem; margin-top: 0.3rem; }
+#result-fr { font-size: 1.25rem; font-weight: 600; }
 #result-meta { font-size: 0.9rem; color: var(--muted); margin-top: 0.5rem; }
 #result-meta ul { margin: 0.3rem 0 0; padding-left: 1.2rem; }
 #result-meta p:empty { display: none; }
 
-#next-area { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-top: 1rem; font-size: 0.9rem; color: var(--muted); }
+#next-area { display: flex; align-items: center; gap: 0.7rem; font-size: 0.85rem; color: var(--muted); }
+#next-hint { margin-right: auto; }
+
+/* Phone: one column; title, score and 介面語言 on one row, 題型 as a row of pills, then the card */
+@media (max-width: 720px) {
+  body { padding: 0.6rem; }
+  main { grid-template-columns: minmax(0, 1fr); gap: 0.8rem; }
+  #sidebar { position: static; padding: 0.8rem; grid-template-columns: 1fr auto auto; grid-template-areas: "title score lang" "types types types"; }
+  #score { margin: 0; padding: 0; border: 0; color: var(--green); font-size: 0.85rem; }
+  #score-bar { display: none; }
+  #question-type { margin-top: 0.7rem; display: flex; gap: 0.3rem; overflow-x: auto; }
+  #question-type legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  #question-type span { padding: 0.4rem 0.8rem; border: 1px solid var(--line); border-radius: 999px; font-size: 0.92rem; white-space: nowrap; }
+  #question-type input:checked + span { border-color: var(--blue); }
+  #player { flex-wrap: wrap; gap: 0.45rem; padding: 0.75rem 0.7rem; }
+  #play { min-width: 0; padding: 0.5rem 0.85rem; }
+  #status { margin-left: 0; }
+  #status:empty { display: none; }
+  #settings-toggle { margin-left: auto; padding: 0.3rem 0.6rem; }
+}
