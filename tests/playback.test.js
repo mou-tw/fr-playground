@@ -72,15 +72,20 @@ test('playback failure shows retry message, cleared by the next play', () => {
   assert.equal(practice.play().playError, null);
 });
 
-test('「下一題」 stops playback and clears 「播放中…」 (US-003)', () => {
-  const { practice, speaker } = practiceOn(14, 7);
+test('「下一題」 stops the old speech and plays the new question at once, at the current 語速', () => {
+  const speaker = fakeSpeaker();
+  const practice = createPractice({ random: fakeRandom([...pickDate(14, 7), ...pickDate(2, 2)]), speaker });
+  practice.start();
   practice.play();
   practice.check(1, 1);
+  practice.playbackFailed();
+  practice.setRate('slow');
   const before = speaker.calls.length;
   const view = practice.next();
-  assert.deepEqual(speaker.calls.slice(before), [{ type: 'stop' }]);
-  assert.equal(view.playing, false);
-  assert.equal(view.playStatus, null);
+  assert.deepEqual(speaker.calls.slice(before), [{ type: 'stop' }, { type: 'speak', text: 'le deux février', rate: 'slow', delayMs: 0 }]);
+  assert.equal(view.playing, true);
+  assert.equal(view.playStatus, '播放中…');
+  assert.equal(view.playError, null);
 });
 
 test('電話號碼題 starts speaking 1 s after ▶; other 題型 start at once', () => {

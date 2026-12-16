@@ -306,6 +306,15 @@ export function createPractice({ random, speaker }) {
     priceRangeError = null; // a rejected 金額區間 is dropped; the fields show the range in use again
   }
 
+  // Always try: Chrome can speak French by lang even when getVoices() lists no French voice.
+  function speakQuestion() {
+    speaker.stop();
+    const kind = QUESTION_TYPES[questionType];
+    speaker.speak(kind.spokenText(question), rate, { delayMs: kind.leadInMs ?? 0 });
+    playing = true;
+    playError = false;
+  }
+
   // An unchecked question replaced at once: speech stops, the answer error goes.
   function replaceUncheckedQuestion() {
     speaker.stop();
@@ -426,12 +435,7 @@ export function createPractice({ random, speaker }) {
       return view();
     },
     play() {
-      // Always try: Chrome can speak French by lang even when getVoices() lists no French voice.
-      speaker.stop();
-      const kind = QUESTION_TYPES[questionType];
-      speaker.speak(kind.spokenText(question), rate, { delayMs: kind.leadInMs ?? 0 });
-      playing = true;
-      playError = false;
+      speakQuestion();
       return view();
     },
     setRate(newRate) {
@@ -529,15 +533,13 @@ export function createPractice({ random, speaker }) {
     },
     next() {
       if (!judgement) return view();
-      speaker.stop();
       judgement = null;
       error = null;
       specialOnlyNotice = false;
       priceSettingsNotice = false;
       timeSettingsNotice = false;
       drawQuestionUnlikePrevious();
-      playing = false;
-      playError = false;
+      speakQuestion(); // the new question plays at once, at the current 語速
       return view();
     },
     // 電話號碼題 only; ignored in another 題型.

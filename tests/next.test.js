@@ -16,14 +16,12 @@ test('下一題 disabled with hint before checking; enabled after', () => {
   assert.equal(v.nextHint, '按「下一題」繼續');
 });
 
-test('next stops speech, clears result and error, keeps score', () => {
+test('next clears result and error, keeps score', () => {
   const s = fakeSpeaker();
   const p = createPractice({ random: fakeRandom([...pickDate(1, 1), ...pickDate(2, 2)]), speaker: s });
   p.start();
   p.check(1, 1);
-  s.calls.length = 0;
   const v = p.next();
-  assert.deepEqual(s.calls, [{ type: 'stop' }]);
   assert.equal(v.phase, 'answering');
   assert.equal(v.result, null);
   assert.equal(v.error, null);
