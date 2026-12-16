@@ -123,9 +123,13 @@ test('blank or not a whole number: message on the 金額 field, not judged (US-0
   }
 });
 
-test('spaces and €, $ around the amount are ignored (FLD-017, A-028)', () => {
+test('spaces and €, $ around the amount and spaces between digit groups are ignored (FLD-017, A-028)', () => {
   for (const answer of [' 97 ', '97 €', '€97', '97$', ' $ 97 ']) {
     assert.equal(pricePractice(97).practice.checkPrice(answer).result.isCorrect, true, answer);
+  }
+  // French thousands separator: space, no-break space, narrow no-break space.
+  for (const answer of ['1 250', '1 250', '1 250', '1 250 €']) {
+    assert.equal(pricePractice(1250).practice.checkPrice(answer).result.isCorrect, true, JSON.stringify(answer));
   }
 });
 
@@ -202,6 +206,21 @@ test('金額區間 not whole numbers 1～9999 or min > max: no new question, old
     assert.equal(v.questionId, before.questionId);
     assert.deepEqual(v.priceRange, { min: 1, max: 9999 });
     assert.equal(practice.setPriceRange(1, 9999).priceRangeError, null);
+  }
+});
+
+test('a rejected 金額區間 is dropped on a new question or 題型: no error, the range in use shown again', () => {
+  const actions = {
+    next: (p) => { p.checkPrice(97); return p.next(); },
+    setQuestionType: (p) => p.setQuestionType('time'),
+    setCurrency: (p) => p.setCurrency('dollar'),
+  };
+  for (const [name, act] of Object.entries(actions)) {
+    const { practice } = pricePractice(97, 55);
+    practice.setPriceRange(100, 20);
+    const v = act(practice);
+    assert.equal(v.priceRangeError, null, name);
+    assert.deepEqual(v.priceRange, { min: 1, max: 9999 }, name);
   }
 });
 

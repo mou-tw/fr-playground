@@ -235,6 +235,7 @@ export function createPractice({ random, speaker }) {
     while (question?.type === questionType && !kind.onlyOne?.(settings) && kind.same(question, next));
     question = next;
     questionId += 1;
+    priceRangeError = null; // a rejected 金額區間 is dropped; the fields show the range in use again
   }
 
   // BR-016: a new 幣別 or 金額區間 replaces an unchecked 價格題 at once.
@@ -451,11 +452,12 @@ export function createPractice({ random, speaker }) {
       if (judgement || questionType !== 'price') return view();
       const raw = String(answer ?? '').trim();
       const amount = raw.replace(/^[\s€$]+|[\s€$]+$/g, '');
-      if (raw === '' || !/^\d+$/.test(amount)) {
+      // Digits, or groups of three split by a space (French thousands separator, \s covers U+00A0, U+202F).
+      if (raw === '' || !/^(\d+|\d{1,3}(\s\d{3})+)$/.test(amount)) {
         error = { fields: ['price'], at: 'price', key: raw === '' ? 'priceBlank' : 'priceNotInteger' };
         return view();
       }
-      const price = Number(amount);
+      const price = Number(amount.replace(/\s/g, ''));
       error = null;
       const isCorrect = price === question.price;
       score.answered += 1;
