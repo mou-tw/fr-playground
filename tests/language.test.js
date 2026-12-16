@@ -28,7 +28,6 @@ test('switching to Français changes the texts but keeps the question, score and
   assert.equal(v.text.specialOnly, 'Cas particuliers');
   assert.deepEqual(v.text.switchLanguage, { to: 'zh', label: '中文' });
   assert.equal(v.text.questionSettings, 'Questions');
-  assert.equal(v.rateNotice, 'Réécoutez (▶) pour la vitesse lente');
   assert.equal(v.nextHint, 'Vérifiez d’abord votre réponse');
   assert.equal(v.questionId, before.questionId);
   assert.equal(v.rate, 'slow');

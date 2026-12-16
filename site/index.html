@@ -40,6 +40,17 @@
         <label><input id="special-only" type="checkbox"> <span data-text="specialOnly">只練特殊念法題</span></label>
         <span id="special-only-notice" aria-live="polite"></span>
       </span>
+      <div id="time-settings">
+        <span class="setting"><span class="setting-label" data-text="timeScopeLabel">範圍</span>
+          <fieldset id="time-scope" class="pills">
+            <legend class="visually-hidden" data-text="timeScopeLabel">範圍</legend>
+            <label><input type="radio" name="time-scope" value="hour" checked><span data-text="timeScopes.hour">只有時</span></label>
+            <label><input type="radio" name="time-scope" value="minute"><span data-text="timeScopes.minute">時和分</span></label>
+          </fieldset>
+        </span>
+        <label id="time-colloquial-area"><input id="time-colloquial" type="checkbox"> <span data-text="timeColloquial">含口語說法（moins、et quart）</span></label>
+        <span id="time-settings-notice" aria-live="polite"></span>
+      </div>
       <div id="price-settings">
         <span class="setting"><span class="setting-label" data-text="currencyLegend">幣別</span>
           <fieldset id="currency" class="pills">
@@ -87,6 +98,10 @@
       <div id="time-fields" hidden>
         <label><span data-text="hourLabel">時</span> <input id="hour" type="number" inputmode="numeric" min="0" max="23" aria-describedby="hour-error"></label>
         <span id="hour-error" class="field-error" role="alert"></span>
+        <span id="minute-area" hidden>
+          <label><span data-text="minuteLabel">分</span> <input id="minute" type="number" inputmode="numeric" min="0" max="59" aria-describedby="minute-error"></label>
+          <span id="minute-error" class="field-error" role="alert"></span>
+        </span>
       </div>
       <div id="price-fields" hidden>
         <label><span data-text="priceLabel">金額</span>

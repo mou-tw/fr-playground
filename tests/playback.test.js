@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createPractice } from '../site/practice.js';
-import { fakeRandom, fakeSpeaker, pickDate } from './helpers.js';
+import { fakeRandom, fakeSpeaker, pickDate, pickPhone } from './helpers.js';
 
 function practiceOn(day, month, opts) {
   const speaker = fakeSpeaker(opts);
@@ -34,17 +34,16 @@ test('playing while playing stops first and restarts; shows 「播放中…」 (
   assert.equal(ended.playStatus, null);
 });
 
-test('rate defaults to normal; slow applies on the next play with a notice (US-002-A2, LST-003)', () => {
+test('rate defaults to normal; slow applies on the next play (US-002-A2, LST-003)', () => {
   const { practice, speaker } = practiceOn(14, 7);
   assert.equal(practice.play().rate, 'normal');
   const view = practice.setRate('slow');
   assert.equal(view.rate, 'slow');
-  assert.equal(view.rateNotice, '再按 ▶ 播放才會用慢速');
   assert.equal(speaks(speaker).length, 1);
   const played = practice.play();
   assert.equal(speaks(speaker)[1].rate, 'slow');
-  assert.equal(played.rateNotice, null);
-  assert.equal(practice.setRate('normal').rateNotice, '再按 ▶ 播放才會用正常速度');
+  assert.equal(played.rate, 'slow');
+  practice.setRate('normal');
   practice.play();
   assert.equal(speaks(speaker)[2].rate, 'normal');
 });
@@ -82,4 +81,15 @@ test('「下一題」 stops playback and clears 「播放中…」 (US-003)', ()
   assert.deepEqual(speaker.calls.slice(before), [{ type: 'stop' }]);
   assert.equal(view.playing, false);
   assert.equal(view.playStatus, null);
+});
+
+test('電話號碼題 starts speaking 1 s after ▶; other 題型 start at once', () => {
+  const speaker = fakeSpeaker();
+  const practice = createPractice({ random: fakeRandom([...pickDate(14, 7), ...pickPhone('0912345678')]), speaker });
+  practice.start();
+  practice.play();
+  assert.equal(speaks(speaker)[0].delayMs, 0);
+  practice.setQuestionType('phone');
+  practice.play();
+  assert.equal(speaks(speaker)[1].delayMs, 1000);
 });

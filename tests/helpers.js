@@ -29,7 +29,7 @@ export function fakeSpeaker({ hasFrench = true } = {}) {
   return {
     calls,
     hasFrenchVoice: () => hasFrench,
-    speak: (text, rate) => calls.push({ type: 'speak', text, rate }),
+    speak: (text, rate, { delayMs = 0 } = {}) => calls.push({ type: 'speak', text, rate, delayMs }),
     stop: () => calls.push({ type: 'stop' }),
   };
 }
@@ -38,4 +38,21 @@ export function fakeSpeaker({ hasFrench = true } = {}) {
 export function pickPrice(price, min = 1, max = 999) {
   if (!Number.isInteger(price) || price < min || price > max) throw new Error(`price ${price} not in ${min}～${max}`);
   return [(price - min + 0.5) / (max - min + 1)];
+}
+// pickTime(15, 45, { colloquialOn, style }) makes the fake random source draw that 時間題 with 範圍 時和分:
+// hour = floor(r * 24); with 口語說法 on, r < 1/2 picks a colloquial phrase; then the minute
+// (plain: floor(r * 60); colloquial: one of 15, 30, 35, 40, 45, 50, 55).
+const COLLOQUIAL_MINUTES = [15, 30, 35, 40, 45, 50, 55];
+export function pickTime(hour, minute, { colloquialOn = false, style = 'plain' } = {}) {
+  const draws = [...pickHour(hour)];
+  if (colloquialOn) draws.push(style === 'colloquial' ? 0.25 : 0.75);
+  if (style === 'colloquial') {
+    const i = COLLOQUIAL_MINUTES.indexOf(minute);
+    if (i < 0) throw new Error(`no colloquial phrase for minute ${minute}`);
+    draws.push((i + 0.5) / COLLOQUIAL_MINUTES.length);
+  } else {
+    if (!Number.isInteger(minute) || minute < 0 || minute > 59) throw new Error(`invalid minute ${minute}`);
+    draws.push((minute + 0.5) / 60);
+  }
+  return draws;
 }
