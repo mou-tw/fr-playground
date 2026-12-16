@@ -19,6 +19,7 @@ const P1_FR = 'zéro neuf, douze, trente-quatre, cinquante-six, soixante-dix-hui
 test('opening the page: question type is 日期題 (US-007-A9)', () => {
   const v = createPractice({ random: fakeRandom(pickDate(14, 7)), speaker: fakeSpeaker() }).start();
   assert.equal(v.questionType, 'date');
+  assert.deepEqual(v.answerFields, ['day', 'month']);
   assert.equal(v.showSpecialOnly, true);
 });
 
@@ -79,6 +80,7 @@ test('switching 題型 while playing: speech stops, new question, cleared, score
   const v = practice.setQuestionType('phone');
   assert.deepEqual(speaker.calls, [{ type: 'stop' }]);
   assert.equal(v.questionType, 'phone');
+  assert.deepEqual(v.answerFields, ['phone']);
   assert.notEqual(v.questionId, before.questionId);
   assert.equal(v.playing, false);
   assert.equal(v.result, null);

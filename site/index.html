@@ -3,42 +3,68 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>日期聽力練習</title>
+  <title>法文聽力練習</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <main>
-    <header id="page-head">
-      <h1 data-text="title">日期聽力練習</h1>
+    <aside id="sidebar">
+      <h1 data-text="title">法文聽力練習</h1>
       <p id="score"></p>
-      <span id="language" role="group" aria-label="介面語言">
-        <button type="button" lang="zh-Hant" data-language="zh" aria-pressed="true">中文</button>
-        <button type="button" lang="fr" data-language="fr" aria-pressed="false">Français</button>
-      </span>
-    </header>
-    <section id="settings">
-      <fieldset id="question-type" class="pills">
-        <legend class="visually-hidden" data-text="questionTypeLegend">題型</legend>
+      <button id="language" type="button" lang="fr" data-language="fr">Français</button>
+      <fieldset id="question-type">
+        <legend data-text="questionTypeLegend">題型</legend>
         <label><input type="radio" name="question-type" value="date" checked><span data-text="questionTypes.date">日期題</span></label>
         <label><input type="radio" name="question-type" value="phone"><span data-text="questionTypes.phone">電話號碼題</span></label>
         <label><input type="radio" name="question-type" value="time"><span data-text="questionTypes.time">時間題</span></label>
+        <label><input type="radio" name="question-type" value="price"><span data-text="questionTypes.price">價格題</span></label>
       </fieldset>
+      <div id="score-bar" aria-hidden="true"><span></span></div>
+    </aside>
+    <section id="card">
+    <div id="player">
+      <button id="play" type="button" data-text="play">▶ 播放</button>
       <fieldset id="rate" class="pills">
         <legend class="visually-hidden" data-text="rateLegend">語速</legend>
         <label><input type="radio" name="rate" value="normal" checked><span data-text="rates.normal">正常</span></label>
         <label><input type="radio" name="rate" value="slow"><span data-text="rates.slow">慢</span></label>
       </fieldset>
+      <p id="status" aria-live="polite"></p>
+      <button id="settings-toggle" type="button" aria-expanded="false" aria-controls="settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h8M16 6h4M4 12h2M10 12h10M4 18h11M19 18h1"/><circle cx="14" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>
+        <span data-text="questionSettings">出題設定</span>
+      </button>
+    </div>
+    <div id="settings" hidden>
       <span id="special-only-area">
         <label><input id="special-only" type="checkbox"> <span data-text="specialOnly">只練特殊念法題</span></label>
         <span id="special-only-notice" aria-live="polite"></span>
       </span>
-    </section>
-    <section id="card">
-    <p id="instruction">按 ▶ 播放 聽題目，再填寫你聽到的日期</p>
-    <div id="play-row">
-      <button id="play" type="button" data-text="play">▶ 播放</button>
-      <p id="status" aria-live="polite"></p>
+      <div id="price-settings">
+        <span class="setting"><span class="setting-label" data-text="currencyLegend">幣別</span>
+          <fieldset id="currency" class="pills">
+            <legend class="visually-hidden" data-text="currencyLegend">幣別</legend>
+            <label><input type="radio" name="currency" value="euro" checked><span>€ <span data-text="currencies.euro">歐元</span></span></label>
+            <label><input type="radio" name="currency" value="dollar"><span>$ <span data-text="currencies.dollar">美元</span></span></label>
+          </fieldset>
+        </span>
+        <span class="setting"><span class="setting-label" data-text="priceRangeLabel">金額區間</span>
+          <fieldset id="price-range-presets" class="pills">
+            <legend class="visually-hidden" data-text="priceRangeLabel">金額區間</legend>
+          </fieldset>
+        </span>
+        <span id="price-range" role="group" aria-labelledby="price-range-label" aria-describedby="price-range-error" hidden>
+          <span id="price-range-label" class="visually-hidden" data-text="priceRangeLabel">金額區間</span>
+          <input id="price-min" type="text" inputmode="numeric" autocomplete="off" aria-label="最小">
+          ～
+          <input id="price-max" type="text" inputmode="numeric" autocomplete="off" aria-label="最大">
+        </span>
+        <span id="price-settings-notice" aria-live="polite"></span>
+        <span id="price-range-error" class="field-error" role="alert"></span>
+      </div>
     </div>
+    <p id="voice-banner" role="status"></p>
+    <div id="card-body">
     <form id="answer" novalidate>
       <div id="date-fields">
       <label><span data-text="dayLabel">日</span> <input id="day" type="number" inputmode="numeric" min="1" max="31" aria-describedby="day-error"></label>
@@ -62,6 +88,12 @@
         <label><span data-text="hourLabel">時</span> <input id="hour" type="number" inputmode="numeric" min="0" max="23" aria-describedby="hour-error"></label>
         <span id="hour-error" class="field-error" role="alert"></span>
       </div>
+      <div id="price-fields" hidden>
+        <label><span data-text="priceLabel">金額</span>
+          <span class="with-unit"><input id="price" type="text" inputmode="numeric" autocomplete="off" aria-describedby="price-error"> <span id="price-symbol">€</span></span>
+        </label>
+        <span id="price-error" class="field-error" role="alert"></span>
+      </div>
       <button id="check" class="primary" type="submit" data-text="check">對答案</button>
     </form>
     <section id="result" aria-live="polite" hidden>
@@ -75,9 +107,10 @@
       </div>
     </section>
     <section id="next-area">
-      <button id="next" class="secondary" type="button" data-text="next">下一題</button>
       <span id="next-hint"></span>
+      <button id="next" class="secondary" type="button" data-text="next">下一題</button>
     </section>
+    </div>
     </section>
   </main>
   <script type="module" src="app.js"></script>
