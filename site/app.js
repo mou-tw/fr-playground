@@ -34,10 +34,8 @@ function render(view) {
   document.querySelector(`input[name="rate"][value="${view.rate}"]`).checked = true;
   $('instruction').textContent = view.instruction;
   document.querySelector(`input[name="question-type"][value="${view.questionType}"]`).checked = true;
-  $('date-fields').hidden = view.questionType !== 'date';
-  $('phone-fields').hidden = view.questionType !== 'phone';
-  $('time-fields').hidden = view.questionType !== 'time';
-  $('price-fields').hidden = view.questionType !== 'price';
+  // Each 題型 radio has its answer fields in '<題型>-fields'.
+  document.querySelectorAll('input[name="question-type"]').forEach((r) => { $(`${r.value}-fields`).hidden = r.value !== view.questionType; });
   $('price-symbol').textContent = view.currencySymbol;
   $('price-settings').hidden = !view.showPriceSettings;
   document.querySelector(`input[name="currency"][value="${view.currency}"]`).checked = true;
@@ -47,29 +45,22 @@ function render(view) {
     $('price-min').value = view.priceRange.min;
     $('price-max').value = view.priceRange.max;
   }
-  $('price-min').classList.toggle('invalid', !!rangeError?.fields.includes('priceMin'));
-  $('price-max').classList.toggle('invalid', !!rangeError?.fields.includes('priceMax'));
+  for (const id of ['price-min', 'price-max']) $(id).classList.toggle('invalid', !!rangeError?.fields.includes(id));
   $('price-range-error').textContent = rangeError?.message ?? '';
   $('price-settings-notice').textContent = view.priceSettingsNotice ?? '';
   $('special-only-area').hidden = !view.showSpecialOnly;
   $('special-only').checked = view.specialOnly;
   $('special-only-notice').textContent = view.specialOnlyNotice ?? '';
-  if (view.questionId !== shownQuestionId) {
-    $('day').value = $('month').value = $('phone').value = $('hour').value = $('price').value = '';
-    shownQuestionId = view.questionId;
+  // Only this 題型's answer fields are shown; a new question (or 題型) starts them blank.
+  const newQuestion = view.questionId !== shownQuestionId;
+  shownQuestionId = view.questionId;
+  for (const id of view.answerFields) {
+    if (newQuestion) $(id).value = '';
+    $(id).disabled = !view.inputsEnabled;
+    $(id).classList.toggle('invalid', !!view.error?.fields.includes(id));
+    $(`${id}-error`).textContent = view.error?.at === id ? view.error.message : '';
   }
   $('check').disabled = !view.canCheck;
-  $('day').disabled = $('month').disabled = $('phone').disabled = $('hour').disabled = $('price').disabled = !view.inputsEnabled;
-  $('day-error').textContent = view.error?.at === 'day' ? view.error.message : '';
-  $('month-error').textContent = view.error?.at === 'month' ? view.error.message : '';
-  $('day').classList.toggle('invalid', !!view.error?.fields.includes('day'));
-  $('month').classList.toggle('invalid', !!view.error?.fields.includes('month'));
-  $('phone-error').textContent = view.error?.at === 'phone' ? view.error.message : '';
-  $('phone').classList.toggle('invalid', !!view.error?.fields.includes('phone'));
-  $('hour-error').textContent = view.error?.at === 'hour' ? view.error.message : '';
-  $('hour').classList.toggle('invalid', !!view.error?.fields.includes('hour'));
-  $('price-error').textContent = view.error?.at === 'price' ? view.error.message : '';
-  $('price').classList.toggle('invalid', !!view.error?.fields.includes('price'));
   $('next').disabled = !view.canNext;
   $('check').className = view.primaryAction === 'check' ? 'primary' : 'secondary';
   $('next').className = view.primaryAction === 'next' ? 'primary' : 'secondary';

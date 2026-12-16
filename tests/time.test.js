@@ -85,6 +85,7 @@ test('switching to 時間題 while playing: speech stops, new question, cleared,
   const v = practice.setQuestionType('time');
   assert.deepEqual(speaker.calls, [{ type: 'stop' }]);
   assert.equal(v.questionType, 'time');
+  assert.deepEqual(v.answerFields, ['hour']);
   assert.notEqual(v.questionId, before.questionId);
   assert.equal(v.playing, false);
   assert.equal(v.result, null);

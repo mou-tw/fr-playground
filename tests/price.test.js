@@ -145,6 +145,7 @@ test('switching to 價格題 while playing: speech stops, new question, cleared,
   const v = practice.setQuestionType('price');
   assert.deepEqual(speaker.calls, [{ type: 'stop' }]);
   assert.equal(v.questionType, 'price');
+  assert.deepEqual(v.answerFields, ['price']);
   assert.notEqual(v.questionId, before.questionId);
   assert.equal(v.playing, false);
   assert.equal(v.result, null);
@@ -193,11 +194,11 @@ test('金額區間 changed before checking: speech stops, a new price in 50～60
 test('金額區間 not whole numbers 1～9999 or min > max: no new question, old range kept, wrong fields marked (US-005-A10, A-031, SC-041)', () => {
   const message = '金額區間要填 1～9999 的整數，最小不能大於最大';
   const cases = [
-    [100, 20, ['priceMin', 'priceMax']],
-    [0, 999, ['priceMin']],
-    [1, 10000, ['priceMax']],
-    ['', 999, ['priceMin']],
-    [1.5, 'abc', ['priceMin', 'priceMax']],
+    [100, 20, ['price-min', 'price-max']],
+    [0, 999, ['price-min']],
+    [1, 10000, ['price-max']],
+    ['', 999, ['price-min']],
+    [1.5, 'abc', ['price-min', 'price-max']],
   ];
   for (const [min, max, fields] of cases) {
     const { practice, view: before } = pricePractice(97);
