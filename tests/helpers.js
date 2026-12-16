@@ -33,3 +33,9 @@ export function fakeSpeaker({ hasFrench = true } = {}) {
     stop: () => calls.push({ type: 'stop' }),
   };
 }
+// pickPrice(97) makes the fake random source draw that 價格題 from the 金額區間 min～max (default 1～999):
+// one draw, price = min + floor(r * (max - min + 1)).
+export function pickPrice(price, min = 1, max = 999) {
+  if (!Number.isInteger(price) || price < min || price > max) throw new Error(`price ${price} not in ${min}～${max}`);
+  return [(price - min + 0.5) / (max - min + 1)];
+}

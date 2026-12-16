@@ -93,10 +93,46 @@ function timeNotes(hour, text) {
   return [];
 }
 
+// 價格題 (BR-013, BR-014): one whole price in the 金額區間, said '<number> euros|dollars'.
+const drawPrice = (random, { min, max }) => min + Math.floor(random() * (max - min + 1));
+// 1–9999 in standard French: cent takes an s only when it ends the number; mille never does.
+function belowThousand(n) {
+  const hundreds = Math.floor(n / 100);
+  const rest = n % 100;
+  if (hundreds === 0) return numberWord(rest);
+  const cent = hundreds === 1 ? 'cent' : `${UNITS[hundreds]} cent`;
+  return rest === 0 ? (hundreds === 1 ? cent : `${cent}s`) : `${cent} ${numberWord(rest)}`;
+}
+function priceWord(n) {
+  const thousands = Math.floor(n / 1000);
+  const rest = n % 1000;
+  if (thousands === 0) return belowThousand(rest);
+  const mille = thousands === 1 ? 'mille' : `${UNITS[thousands]} mille`;
+  return rest === 0 ? mille : `${mille} ${belowThousand(rest)}`;
+}
+const currencyWord = ({ price, currency }) => `${currency}${price === 1 ? '' : 's'}`;
+const priceFrench = (q) => `${priceWord(q.price)} ${currencyWord(q)}`;
+// Price patterns (BR-014, A-030): 'liaison' only before euro(s), when the number ends in one of these words.
+const LIAISON_WORDS = ['un', 'deux', 'trois', 'six', 'dix', 'vingt', 'vingts', 'cent', 'cents'];
+const pricePattern = ({ price, currency }) =>
+  (currency === 'euro' && LIAISON_WORDS.includes(priceWord(price).split(/[ -]/).at(-1)) ? 'liaison' : 'normal');
+const markedPrice = (q) => (pricePattern(q) === 'liaison'
+  ? `${priceWord(q.price)}‿${currencyWord(q)}` : priceFrench(q));
+// Written the same in both 介面語言: 「97 €」「97 $」.
+const SYMBOLS = { euro: '€', dollar: '$' };
+const writtenPrice = (price, currency) => `${price} ${SYMBOLS[currency]}`;
+// SCR-001: 答錯 puts the French in brackets after the correct answer on one line (電話號碼題, 價格題).
+function bracketedLines(r, correct, text) {
+  if (r.isCorrect) return { correct: [correct], fr: r.textFr };
+  const [before, after] = text.correctAnswerFr(correct);
+  return { correct: [before, { fr: r.textFr }, after], fr: null };
+}
+
 // Everything that differs per 題型 (LST-004). A new 題型 is added here.
 const QUESTION_TYPES = {
   date: {
     showSpecialOnly: true,
+    showPriceSettings: false,
     draw: (random, { specialOnly }) => ({ type: 'date', ...drawDate(random, specialOnly) }),
     same: (a, b) => a.day === b.day && a.month === b.month,
     spokenText: frenchText,
@@ -115,15 +151,11 @@ const QUESTION_TYPES = {
   },
   phone: {
     showSpecialOnly: false,
+    showPriceSettings: false,
     draw: (random) => ({ type: 'phone', number: drawPhone(random) }),
     same: (a, b) => a.number === b.number,
     spokenText: (q) => phoneFrench(q.number),
-    // SCR-001: 答錯 puts the French in brackets after 「正確答案：0912 345 678」 on one line.
-    resultLines: (r, text) => {
-      if (r.isCorrect) return { correct: [r.correctPhone], fr: r.textFr };
-      const [before, after] = text.phoneCorrectAnswer(r.correctPhone);
-      return { correct: [before, { fr: r.textFr }, after], fr: null };
-    },
+    resultLines: (r, text) => bracketedLines(r, r.correctPhone, text),
     describe: (j, text) => ({
       isCorrect: j.isCorrect,
       message: j.isCorrect ? text.correct : text.wrong,
@@ -138,6 +170,7 @@ const QUESTION_TYPES = {
   },
   time: {
     showSpecialOnly: false, // A-026
+    showPriceSettings: false,
     draw: (random) => ({ type: 'time', hour: drawHour(random) }),
     same: (a, b) => a.hour === b.hour,
     spokenText: (q) => timeFrench(q.hour),
@@ -151,6 +184,24 @@ const QUESTION_TYPES = {
       pattern: timePattern(j.question.hour),
       patternNotes: timeNotes(j.question.hour, text),
       yourAnswer: j.isCorrect ? null : text.time(j.hour),
+    }),
+  },
+  price: {
+    showSpecialOnly: false, // A-026
+    showPriceSettings: true, // A-031
+    draw: (random, { priceRange, currency }) => ({ type: 'price', price: drawPrice(random, priceRange), currency }),
+    same: (a, b) => a.price === b.price,
+    onlyOne: ({ priceRange }) => priceRange.min === priceRange.max, // BR-013: repeats allowed
+    spokenText: priceFrench,
+    resultLines: (r, text) => bracketedLines(r, r.correctPrice, text),
+    describe: (j, text) => ({
+      isCorrect: j.isCorrect,
+      message: j.isCorrect ? text.correct : text.wrong,
+      correctPrice: writtenPrice(j.question.price, j.question.currency),
+      textFr: markedPrice(j.question),
+      pattern: pricePattern(j.question),
+      patternNotes: pricePattern(j.question) === 'liaison' ? text.notes.liaison() : [],
+      yourAnswer: j.isCorrect ? null : writtenPrice(j.price, j.question.currency),
     }),
   },
 };
@@ -171,14 +222,33 @@ export function createPractice({ random, speaker }) {
   let voicesLoaded = false;
   let questionType = 'date'; // LST-004: 'date' | 'phone' | 'time'
   let language = 'zh'; // 介面語言: 'zh' | 'fr'
+  let currency = 'euro'; // 幣別 (LST-005): 'euro' | 'dollar'
+  let priceRange = { min: 1, max: 999 }; // 金額區間, shared by both 幣別
+  let priceSettingsNotice = false;
+  let priceRangeError = null; // the wrong 金額區間 fields: ['priceMin' | 'priceMax']
 
   function drawQuestionUnlikePrevious() {
     const kind = QUESTION_TYPES[questionType];
     let next;
-    do next = kind.draw(random, { specialOnly });
-    while (question?.type === questionType && kind.same(question, next));
+    const settings = { specialOnly, priceRange, currency };
+    do next = kind.draw(random, settings);
+    while (question?.type === questionType && !kind.onlyOne?.(settings) && kind.same(question, next));
     question = next;
     questionId += 1;
+  }
+
+  // BR-016: a new 幣別 or 金額區間 replaces an unchecked 價格題 at once.
+  function priceSettingsChanged() {
+    if (questionType !== 'price') return view(); // only remembered until 價格題
+    if (judgement) {
+      priceSettingsNotice = true;
+      return view();
+    }
+    speaker.stop();
+    playing = false;
+    error = null;
+    drawQuestionUnlikePrevious();
+    return view();
   }
 
   function phoneError(key) {
@@ -212,12 +282,18 @@ export function createPractice({ random, speaker }) {
     const result = checked ? kind.describe(judgement, text) : null;
     return {
       language,
-      text, // the 介面語言's labels for the page's fixed texts
+      text,
+      currency,
+      currencySymbol: SYMBOLS[currency],
+      priceRange: { ...priceRange },
+      showPriceSettings: kind.showPriceSettings,
+      priceRangeError: priceRangeError && { fields: priceRangeError, message: text.errors.priceRange },
+      priceSettingsNotice: priceSettingsNotice ? text.nextQuestionNotice : null, // the 介面語言's labels for the page's fixed texts
       questionType,
       showSpecialOnly: kind.showSpecialOnly,
       instruction: text.instruction[questionType],
       specialOnly,
-      specialOnlyNotice: specialOnlyNotice ? text.specialOnlyNotice : null,
+      specialOnlyNotice: specialOnlyNotice ? text.nextQuestionNotice : null,
       questionId,
       primaryAction: checked ? 'next' : 'check',
       phase: checked ? 'checked' : 'answering',
@@ -288,8 +364,30 @@ export function createPractice({ random, speaker }) {
       error = null;
       playError = false;
       specialOnlyNotice = false;
+      priceSettingsNotice = false;
       drawQuestionUnlikePrevious();
       return view();
+    },
+    setCurrency(newCurrency) {
+      if (!SYMBOLS[newCurrency] || newCurrency === currency) return view();
+      currency = newCurrency;
+      return priceSettingsChanged();
+    },
+    // A-031: each bound a whole 1–9999 and min <= max, else the old 金額區間 stays.
+    setPriceRange(min, max) {
+      const bound = (v) => (/^\d+$/.test(String(v ?? '').trim()) ? Number(v) : NaN);
+      const next = { min: bound(min), max: bound(max) };
+      const valid = (n) => n >= 1 && n <= 9999;
+      const wrong = ['min', 'max'].filter((k) => !valid(next[k]));
+      if (!wrong.length && next.min > next.max) wrong.push('min', 'max');
+      if (wrong.length) {
+        priceRangeError = wrong.map((k) => (k === 'min' ? 'priceMin' : 'priceMax'));
+        return view();
+      }
+      priceRangeError = null;
+      if (next.min === priceRange.min && next.max === priceRange.max) return view();
+      priceRange = next;
+      return priceSettingsChanged();
     },
     // 介面語言: only the texts change; question, answer state, score and settings stay.
     setLanguage(lang) {
@@ -316,6 +414,7 @@ export function createPractice({ random, speaker }) {
       judgement = null;
       error = null;
       specialOnlyNotice = false;
+      priceSettingsNotice = false;
       drawQuestionUnlikePrevious();
       playing = false;
       playError = false;
@@ -343,6 +442,24 @@ export function createPractice({ random, speaker }) {
       score.answered += 1;
       if (isCorrect) score.correct += 1;
       judgement = { isCorrect, question, hour };
+      return view();
+    },
+    // 價格題 only; ignored in another 題型. BR-015, A-028: spaces and €, $ around it are ignored;
+    // blank or not a whole number is not judged.
+    checkPrice(answer) {
+      if (judgement || questionType !== 'price') return view();
+      const raw = String(answer ?? '').trim();
+      const amount = raw.replace(/^[\s€$]+|[\s€$]+$/g, '');
+      if (raw === '' || !/^\d+$/.test(amount)) {
+        error = { fields: ['price'], at: 'price', key: raw === '' ? 'priceBlank' : 'priceNotInteger' };
+        return view();
+      }
+      const price = Number(amount);
+      error = null;
+      const isCorrect = price === question.price;
+      score.answered += 1;
+      if (isCorrect) score.correct += 1;
+      judgement = { isCorrect, question, price };
       return view();
     },
     // 日期題 only; ignored in another 題型.
