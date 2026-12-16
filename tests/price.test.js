@@ -217,9 +217,12 @@ test('幣別 or 金額區間 changed after checking: question kept, 「下一題
   assert.equal(v.questionId, checked.questionId);
   assert.deepEqual(v.resultLines, checked.resultLines);
   assert.equal(v.priceSettingsNotice, '下一題起生效');
+  assert.equal(v.currency, 'dollar');
+  assert.equal(v.currencySymbol, '€'); // the 金額 field keeps this question's symbol
   assert.equal(practice.setPriceRange(50, 60).priceSettingsNotice, '下一題起生效');
   const n = practice.next();
   assert.equal(n.priceSettingsNotice, null);
+  assert.equal(n.currencySymbol, '$');
   assert.deepEqual(practice.checkPrice(55).resultLines, { correct: ['55 $'], fr: 'cinquante-cinq dollars' });
 });
 

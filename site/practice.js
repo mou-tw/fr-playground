@@ -284,7 +284,8 @@ export function createPractice({ random, speaker }) {
       language,
       text,
       currency,
-      currencySymbol: SYMBOLS[currency],
+      // Behind the 金額 field: this question's 幣別 (a new 幣別 may wait for the next question).
+      currencySymbol: SYMBOLS[question?.type === 'price' ? question.currency : currency],
       priceRange: { ...priceRange },
       showPriceSettings: kind.showPriceSettings,
       priceRangeError: priceRangeError && { fields: priceRangeError, message: text.errors.priceRange },

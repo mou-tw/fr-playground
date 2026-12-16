@@ -29,6 +29,11 @@ button.secondary { background: #fff; color: var(--blue); border: 1px solid var(-
 #settings { display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem; align-items: center; margin: 0.9rem 0; }
 #special-only-area { font-size: 0.95rem; color: var(--muted); }
 #special-only-notice { margin-left: 0.4rem; }
+#price-settings { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; font-size: 0.95rem; color: var(--muted); }
+#price-range { display: inline-flex; align-items: center; gap: 0.3rem; }
+#price-range input { width: 4.5rem; font-size: 0.95rem; padding: 0.25rem 0.5rem; border: 1px solid var(--line); border-radius: 6px; }
+#price-range-error:empty, #price-settings-notice:empty { display: none; }
+#price-range-error { flex-basis: 100%; }
 
 /* F: everything about the current question in one card */
 #card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 1.1rem; }
@@ -45,6 +50,8 @@ button.secondary { background: #fff; color: var(--blue); border: 1px solid var(-
 #answer input, #answer select { border: 1px solid var(--line); border-radius: 6px; color: #1c1f24; }
 #day, #hour { width: 4.5rem; }
 #phone { width: 10rem; }
+#price { width: 6rem; }
+.with-unit { display: inline-flex; align-items: center; gap: 0.3rem; color: #1c1f24; font-size: 1.1rem; }
 #check { margin-left: auto; }
 
 #result { border-top: 1px solid var(--line); margin-top: 1rem; padding-top: 0.9rem; }

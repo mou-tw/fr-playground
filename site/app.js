@@ -14,6 +14,8 @@ function renderTexts(view) {
   document.documentElement.lang = view.text.htmlLang;
   document.title = view.text.title;
   $('language').setAttribute('aria-label', view.text.languageSwitch);
+  $('price-min').setAttribute('aria-label', view.text.priceMinLabel);
+  $('price-max').setAttribute('aria-label', view.text.priceMaxLabel);
   document.querySelectorAll('#language button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.language === view.language));
   document.querySelectorAll('[data-text]').forEach((el) => {
     el.textContent = el.dataset.text.split('.').reduce((t, key) => t[key], view.text);
@@ -35,15 +37,29 @@ function render(view) {
   $('date-fields').hidden = view.questionType !== 'date';
   $('phone-fields').hidden = view.questionType !== 'phone';
   $('time-fields').hidden = view.questionType !== 'time';
+  $('price-fields').hidden = view.questionType !== 'price';
+  $('price-symbol').textContent = view.currencySymbol;
+  $('price-settings').hidden = !view.showPriceSettings;
+  document.querySelector(`input[name="currency"][value="${view.currency}"]`).checked = true;
+  // A wrong 金額區間 stays in the fields, marked, while the old one is still used.
+  const rangeError = view.priceRangeError;
+  if (!rangeError) {
+    $('price-min').value = view.priceRange.min;
+    $('price-max').value = view.priceRange.max;
+  }
+  $('price-min').classList.toggle('invalid', !!rangeError?.fields.includes('priceMin'));
+  $('price-max').classList.toggle('invalid', !!rangeError?.fields.includes('priceMax'));
+  $('price-range-error').textContent = rangeError?.message ?? '';
+  $('price-settings-notice').textContent = view.priceSettingsNotice ?? '';
   $('special-only-area').hidden = !view.showSpecialOnly;
   $('special-only').checked = view.specialOnly;
   $('special-only-notice').textContent = view.specialOnlyNotice ?? '';
   if (view.questionId !== shownQuestionId) {
-    $('day').value = $('month').value = $('phone').value = $('hour').value = '';
+    $('day').value = $('month').value = $('phone').value = $('hour').value = $('price').value = '';
     shownQuestionId = view.questionId;
   }
   $('check').disabled = !view.canCheck;
-  $('day').disabled = $('month').disabled = $('phone').disabled = $('hour').disabled = !view.inputsEnabled;
+  $('day').disabled = $('month').disabled = $('phone').disabled = $('hour').disabled = $('price').disabled = !view.inputsEnabled;
   $('day-error').textContent = view.error?.at === 'day' ? view.error.message : '';
   $('month-error').textContent = view.error?.at === 'month' ? view.error.message : '';
   $('day').classList.toggle('invalid', !!view.error?.fields.includes('day'));
@@ -52,6 +68,8 @@ function render(view) {
   $('phone').classList.toggle('invalid', !!view.error?.fields.includes('phone'));
   $('hour-error').textContent = view.error?.at === 'hour' ? view.error.message : '';
   $('hour').classList.toggle('invalid', !!view.error?.fields.includes('hour'));
+  $('price-error').textContent = view.error?.at === 'price' ? view.error.message : '';
+  $('price').classList.toggle('invalid', !!view.error?.fields.includes('price'));
   $('next').disabled = !view.canNext;
   $('check').className = view.primaryAction === 'check' ? 'primary' : 'secondary';
   $('next').className = view.primaryAction === 'next' ? 'primary' : 'secondary';
@@ -84,6 +102,11 @@ $('language').addEventListener('click', (e) => {
 $('play').addEventListener('click', () => render((current = practice.play())));
 $('rate').addEventListener('change', (e) => render((current = practice.setRate(e.target.value))));
 $('special-only').addEventListener('change', (e) => render((current = practice.setSpecialOnly(e.target.checked))));
+$('currency').addEventListener('change', (e) => render((current = practice.setCurrency(e.target.value))));
+// 金額區間 applies when a field is left or Enter is pressed in it (change fires for both).
+const setPriceRange = () => render((current = practice.setPriceRange($('price-min').value, $('price-max').value)));
+$('price-min').addEventListener('change', setPriceRange);
+$('price-max').addEventListener('change', setPriceRange);
 $('question-type').addEventListener('change', (e) => render((current = practice.setQuestionType(e.target.value))));
 $('answer').addEventListener('submit', (e) => {
   e.preventDefault();
@@ -91,11 +114,12 @@ $('answer').addEventListener('submit', (e) => {
     date: () => practice.check($('day').value, $('month').value),
     phone: () => practice.checkPhone($('phone').value),
     time: () => practice.checkTime($('hour').value),
+    price: () => practice.checkPrice($('price').value),
   }[current.questionType];
   render((current = check()));
 });
 const goNext = () => render((current = practice.next()));
 $('next').addEventListener('click', goNext);
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && current.canNext && e.target.id !== 'next') { e.preventDefault(); goNext(); }
+  if (e.key === 'Enter' && current.canNext && e.target.id !== 'next' && !e.target.closest('#price-range')) { e.preventDefault(); goNext(); }
 });

@@ -22,6 +22,7 @@
         <label><input type="radio" name="question-type" value="date" checked><span data-text="questionTypes.date">日期題</span></label>
         <label><input type="radio" name="question-type" value="phone"><span data-text="questionTypes.phone">電話號碼題</span></label>
         <label><input type="radio" name="question-type" value="time"><span data-text="questionTypes.time">時間題</span></label>
+        <label><input type="radio" name="question-type" value="price"><span data-text="questionTypes.price">價格題</span></label>
       </fieldset>
       <fieldset id="rate" class="pills">
         <legend class="visually-hidden" data-text="rateLegend">語速</legend>
@@ -31,6 +32,21 @@
       <span id="special-only-area">
         <label><input id="special-only" type="checkbox"> <span data-text="specialOnly">只練特殊念法題</span></label>
         <span id="special-only-notice" aria-live="polite"></span>
+      </span>
+      <span id="price-settings" hidden>
+        <fieldset id="currency" class="pills">
+          <legend class="visually-hidden" data-text="currencyLegend">幣別</legend>
+          <label><input type="radio" name="currency" value="euro" checked><span data-text="currencies.euro">歐元</span></label>
+          <label><input type="radio" name="currency" value="dollar"><span data-text="currencies.dollar">美元</span></label>
+        </fieldset>
+        <span id="price-range" role="group" aria-labelledby="price-range-label" aria-describedby="price-range-error">
+          <span id="price-range-label" data-text="priceRangeLabel">金額區間</span>
+          <input id="price-min" type="text" inputmode="numeric" autocomplete="off" aria-label="最小">
+          ～
+          <input id="price-max" type="text" inputmode="numeric" autocomplete="off" aria-label="最大">
+        </span>
+        <span id="price-settings-notice" aria-live="polite"></span>
+        <span id="price-range-error" class="field-error" role="alert"></span>
       </span>
     </section>
     <section id="card">
@@ -61,6 +77,12 @@
       <div id="time-fields" hidden>
         <label><span data-text="hourLabel">時</span> <input id="hour" type="number" inputmode="numeric" min="0" max="23" aria-describedby="hour-error"></label>
         <span id="hour-error" class="field-error" role="alert"></span>
+      </div>
+      <div id="price-fields" hidden>
+        <label><span data-text="priceLabel">金額</span>
+          <span class="with-unit"><input id="price" type="text" inputmode="numeric" autocomplete="off" aria-describedby="price-error"> <span id="price-symbol">€</span></span>
+        </label>
+        <span id="price-error" class="field-error" role="alert"></span>
       </div>
       <button id="check" class="primary" type="submit" data-text="check">對答案</button>
     </form>
