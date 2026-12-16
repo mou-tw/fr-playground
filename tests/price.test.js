@@ -133,7 +133,7 @@ test('spaces and €, $ around the amount and spaces between digit groups are ig
   }
 });
 
-test('switching to 價格題 while playing: speech stops, new question, cleared, score kept; 歐元 and 1～999, no 只練特殊念法題 (US-005-A7, US-005-A8, BR-009, SC-039)', () => {
+test('switching to 價格題 while playing: speech stops, new question, cleared, score kept; 歐元 and preset 1～999, no 只練特殊念法題 (US-005-A7, US-005-A8, BR-009, SC-039)', () => {
   const speaker = fakeSpeaker();
   const practice = createPractice({ random: fakeRandom([...pickDate(14, 7), ...pickPrice(97)]), speaker });
   const before = practice.start();
@@ -156,6 +156,10 @@ test('switching to 價格題 while playing: speech stops, new question, cleared,
   assert.equal(v.currency, 'euro');
   assert.equal(v.currencySymbol, '€');
   assert.deepEqual(v.priceRange, { min: 1, max: 999 });
+  assert.deepEqual(v.priceRangePresets.map((p) => [p.id, p.label]),
+    [['1-99', '1～99'], ['1-999', '1～999'], ['1-9999', '1～9999'], ['custom', '自訂']]);
+  assert.equal(v.priceRangePreset, '1-999');
+  assert.equal(v.showCustomPriceRange, false);
   assert.equal(v.priceRangeError, null);
   assert.equal(v.priceSettingsNotice, null);
   practice.play();
@@ -188,6 +192,55 @@ test('金額區間 changed before checking: speech stops, a new price in 50～60
   assert.equal(v.error, null);
   assert.equal(v.priceSettingsNotice, null);
   assert.equal(practice.checkPrice(55).result.isCorrect, true);
+});
+
+test('金額區間 preset picked: before checking a new price in 1～99 at once, after checking 「下一題起生效」 (BR-016)', () => {
+  const speaker = fakeSpeaker();
+  const random = fakeRandom([...pickDate(14, 7), ...pickPrice(500), ...pickPrice(42, 1, 99), ...pickPrice(5000, 1, 9999)]);
+  const practice = createPractice({ random, speaker });
+  practice.start();
+  const before = practice.setQuestionType('price');
+  assert.equal(practice.setPriceRangePreset('1-999').questionId, before.questionId); // the preset in use: nothing changes
+  practice.play();
+  speaker.calls.length = 0;
+  const v = practice.setPriceRangePreset('1-99');
+  assert.deepEqual(speaker.calls, [{ type: 'stop' }]);
+  assert.notEqual(v.questionId, before.questionId);
+  assert.deepEqual(v.priceRange, { min: 1, max: 99 });
+  assert.equal(v.priceRangePreset, '1-99');
+  assert.equal(v.showCustomPriceRange, false);
+  assert.equal(practice.checkPrice(42).result.isCorrect, true);
+  const after = practice.setPriceRangePreset('1-9999');
+  assert.equal(after.questionId, v.questionId);
+  assert.equal(after.priceSettingsNotice, '下一題起生效');
+  assert.equal(after.priceRangePreset, '1-9999');
+  practice.next();
+  assert.equal(practice.checkPrice(5000).result.isCorrect, true);
+});
+
+test('金額區間 自訂: fields shown with the range in use, applied on change, hidden by a preset; a range no preset matches shows 自訂', () => {
+  const random = fakeRandom([...pickDate(14, 7), ...pickPrice(500), ...pickPrice(55, 50, 60), ...pickPrice(42, 1, 99)]);
+  const practice = createPractice({ random, speaker: fakeSpeaker() });
+  practice.start();
+  const before = practice.setQuestionType('price');
+  const custom = practice.setPriceRangePreset('custom');
+  assert.equal(custom.priceRangePreset, 'custom');
+  assert.equal(custom.showCustomPriceRange, true);
+  assert.deepEqual(custom.priceRange, { min: 1, max: 999 });
+  assert.equal(custom.questionId, before.questionId);
+  const v = practice.setPriceRange(50, 60);
+  assert.notEqual(v.questionId, before.questionId);
+  assert.equal(v.priceRangePreset, 'custom');
+  assert.equal(practice.setPriceRange(1, 99).showCustomPriceRange, true); // still typing in 自訂
+  practice.setQuestionType('time');
+  assert.equal(practice.setQuestionType('price').priceRangePreset, '1-99'); // back in 價格題: the matching preset
+  practice.setPriceRangePreset('custom');
+  practice.setPriceRange(50, 60);
+  const hidden = practice.setPriceRangePreset('1-999');
+  assert.equal(hidden.showCustomPriceRange, false);
+  practice.setQuestionType('time');
+  practice.setPriceRange(50, 60); // remembered outside 價格題
+  assert.equal(practice.setQuestionType('price').priceRangePreset, 'custom');
 });
 
 test('金額區間 not whole numbers 1～9999 or min > max: no new question, old range kept, wrong fields marked (US-005-A10, A-031, SC-041)', () => {
@@ -277,6 +330,7 @@ test('Français: labels, messages and notes in French, amounts still written 97 
   assert.equal(fr.text.currencyLegend, 'Devise');
   assert.deepEqual(fr.text.currencies, { euro: 'Euro', dollar: 'Dollar' });
   assert.equal(fr.text.priceRangeLabel, 'Fourchette');
+  assert.equal(fr.priceRangePresets.at(-1).label, 'Autre');
   assert.equal(practice.checkPrice('').error.message, 'Saisissez le montant');
   assert.equal(practice.checkPrice('23,50').error.message, 'Nombres entiers uniquement');
   assert.equal(practice.setPriceRange(100, 20).priceRangeError.message,

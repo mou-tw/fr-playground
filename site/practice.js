@@ -120,6 +120,13 @@ const markedPrice = (q) => (pricePattern(q) === 'liaison'
   ? `${priceWord(q.price)}‿${currencyWord(q)}` : priceFrench(q));
 // Written the same in both 介面語言: 「97 €」「97 $」.
 const SYMBOLS = { euro: '€', dollar: '$' };
+// 金額區間 presets; 'custom' shows the min/max fields.
+const PRICE_RANGE_PRESETS = [
+  { id: '1-99', min: 1, max: 99 },
+  { id: '1-999', min: 1, max: 999 },
+  { id: '1-9999', min: 1, max: 9999 },
+];
+const presetFor = ({ min, max }) => PRICE_RANGE_PRESETS.find((p) => p.min === min && p.max === max);
 const writtenPrice = (price, currency) => `${price} ${SYMBOLS[currency]}`;
 // SCR-001: 答錯 puts the French in brackets after the correct answer on one line (電話號碼題, 價格題).
 function bracketedLines(r, correct, text) {
@@ -232,6 +239,7 @@ export function createPractice({ random, speaker }) {
   let currency = 'euro'; // 幣別 (LST-005): 'euro' | 'dollar'
   let priceRange = { min: 1, max: 999 }; // 金額區間, shared by both 幣別
   let priceSettingsNotice = false;
+  let customPriceRange = false; // 自訂 picked: the min/max fields stay shown until a preset is picked
   let priceRangeError = null; // ids of the wrong 金額區間 fields: ['price-min' | 'price-max']
 
   function drawQuestionUnlikePrevious() {
@@ -259,6 +267,13 @@ export function createPractice({ random, speaker }) {
     if (judgement) priceSettingsNotice = true;
     else replaceUncheckedQuestion();
     return view();
+  }
+
+  function applyPriceRange({ min, max }) {
+    priceRangeError = null;
+    if (min === priceRange.min && max === priceRange.max) return view();
+    priceRange = { min, max };
+    return priceSettingsChanged();
   }
 
   // The answer passed the checks: score it and keep the judgement (details per 題型).
@@ -294,6 +309,7 @@ export function createPractice({ random, speaker }) {
     const text = UI_TEXT[language];
     const kind = QUESTION_TYPES[questionType];
     const result = checked ? kind.describe(judgement, text) : null;
+    const selectedPreset = (!customPriceRange && presetFor(priceRange)?.id) || 'custom';
     return {
       language,
       text, // the 介面語言's labels for the page's fixed texts
@@ -302,6 +318,12 @@ export function createPractice({ random, speaker }) {
       currencySymbol: SYMBOLS[question?.type === 'price' ? question.currency : currency],
       priceRange: { ...priceRange },
       showPriceSettings: kind.showPriceSettings,
+      priceRangePresets: [
+        ...PRICE_RANGE_PRESETS.map(({ id, min, max }) => ({ id, label: `${min}～${max}` })),
+        { id: 'custom', label: text.priceRangeCustom },
+      ],
+      priceRangePreset: selectedPreset,
+      showCustomPriceRange: selectedPreset === 'custom',
       priceRangeError: priceRangeError && { fields: priceRangeError, message: text.errors.priceRange },
       priceSettingsNotice: priceSettingsNotice ? text.nextQuestionNotice : null,
       questionType,
@@ -377,6 +399,7 @@ export function createPractice({ random, speaker }) {
       playError = false;
       specialOnlyNotice = false;
       priceSettingsNotice = false;
+      customPriceRange = false; // back in 價格題 the matching preset shows, else 自訂
       drawQuestionUnlikePrevious();
       return view();
     },
@@ -397,10 +420,18 @@ export function createPractice({ random, speaker }) {
         priceRangeError = wrongFields.map((k) => fieldIds[k]);
         return view();
       }
-      priceRangeError = null;
-      if (wanted.min === priceRange.min && wanted.max === priceRange.max) return view();
-      priceRange = wanted;
-      return priceSettingsChanged();
+      return applyPriceRange(wanted);
+    },
+    // A preset applies at once (BR-016); 'custom' only shows the min/max fields with the range in use.
+    setPriceRangePreset(id) {
+      if (id === 'custom') {
+        customPriceRange = true;
+        return view();
+      }
+      const preset = PRICE_RANGE_PRESETS.find((p) => p.id === id);
+      if (!preset) return view();
+      customPriceRange = false;
+      return applyPriceRange(preset);
     },
     // 介面語言: only the texts change; question, answer state, score and settings stay.
     setLanguage(lang) {

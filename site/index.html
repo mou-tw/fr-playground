@@ -33,23 +33,28 @@
         <label><input id="special-only" type="checkbox"> <span data-text="specialOnly">只練特殊念法題</span></label>
         <span id="special-only-notice" aria-live="polite"></span>
       </span>
-      <span id="price-settings" hidden>
-        <fieldset id="currency" class="pills">
-          <legend class="visually-hidden" data-text="currencyLegend">幣別</legend>
-          <label><input type="radio" name="currency" value="euro" checked><span data-text="currencies.euro">歐元</span></label>
-          <label><input type="radio" name="currency" value="dollar"><span data-text="currencies.dollar">美元</span></label>
+    </section>
+    <section id="card">
+    <div id="price-settings" hidden>
+      <fieldset id="currency" class="pills">
+        <legend class="visually-hidden" data-text="currencyLegend">幣別</legend>
+        <label><input type="radio" name="currency" value="euro" checked><span>€ <span data-text="currencies.euro">歐元</span></span></label>
+        <label><input type="radio" name="currency" value="dollar"><span>$ <span data-text="currencies.dollar">美元</span></span></label>
+      </fieldset>
+      <div id="price-range-area">
+        <fieldset id="price-range-presets" class="pills">
+          <legend class="visually-hidden" data-text="priceRangeLabel">金額區間</legend>
         </fieldset>
-        <span id="price-range" role="group" aria-labelledby="price-range-label" aria-describedby="price-range-error">
-          <span id="price-range-label" data-text="priceRangeLabel">金額區間</span>
+        <span id="price-range" role="group" aria-labelledby="price-range-label" aria-describedby="price-range-error" hidden>
+          <span id="price-range-label" class="visually-hidden" data-text="priceRangeLabel">金額區間</span>
           <input id="price-min" type="text" inputmode="numeric" autocomplete="off" aria-label="最小">
           ～
           <input id="price-max" type="text" inputmode="numeric" autocomplete="off" aria-label="最大">
         </span>
-        <span id="price-settings-notice" aria-live="polite"></span>
-        <span id="price-range-error" class="field-error" role="alert"></span>
-      </span>
-    </section>
-    <section id="card">
+      </div>
+      <span id="price-settings-notice" aria-live="polite"></span>
+      <span id="price-range-error" class="field-error" role="alert"></span>
+    </div>
     <div id="play-row">
       <button id="play" type="button" data-text="play">▶ 播放</button>
       <p id="status" aria-live="polite"></p>

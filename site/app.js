@@ -23,6 +23,23 @@ function renderTexts(view) {
   document.querySelectorAll('#month option[value]:not([value=""])').forEach((o) => { o.textContent = view.text.months[o.value - 1]; });
 }
 
+// 金額區間 preset pills, built once from the view's list; labels follow the 介面語言.
+function renderPriceRangePresets(view) {
+  const group = $('price-range-presets');
+  if (!group.querySelector('input')) {
+    group.append(...view.priceRangePresets.map(({ id }) => {
+      const label = document.createElement('label');
+      label.innerHTML = `<input type="radio" name="price-range-preset" value="${id}"><span></span>`;
+      return label;
+    }));
+  }
+  for (const { id, label } of view.priceRangePresets) {
+    const input = group.querySelector(`input[value="${id}"]`);
+    input.nextElementSibling.textContent = label;
+    input.checked = id === view.priceRangePreset;
+  }
+}
+
 function render(view) {
   renderTexts(view);
   $('score').textContent = view.scoreText;
@@ -38,6 +55,8 @@ function render(view) {
   $('price-symbol').textContent = view.currencySymbol;
   $('price-settings').hidden = !view.showPriceSettings;
   document.querySelector(`input[name="currency"][value="${view.currency}"]`).checked = true;
+  renderPriceRangePresets(view);
+  $('price-range').hidden = !view.showCustomPriceRange;
   // A wrong 金額區間 stays in the fields, marked, while the old one is still used.
   const rangeError = view.priceRangeError;
   if (!rangeError) {
@@ -92,6 +111,7 @@ $('language').addEventListener('click', (e) => {
 $('play').addEventListener('click', () => render((current = practice.play())));
 $('rate').addEventListener('change', (e) => render((current = practice.setRate(e.target.value))));
 $('special-only').addEventListener('change', (e) => render((current = practice.setSpecialOnly(e.target.checked))));
+$('price-range-presets').addEventListener('change', (e) => render((current = practice.setPriceRangePreset(e.target.value))));
 $('currency').addEventListener('change', (e) => render((current = practice.setCurrency(e.target.value))));
 // 金額區間 applies when a field is left or Enter is pressed in it (change fires for both).
 const setPriceRange = () => render((current = practice.setPriceRange($('price-min').value, $('price-max').value)));
