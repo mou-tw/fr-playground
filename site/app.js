@@ -117,6 +117,9 @@ let shownQuestionId = null;
 let settingsOpen = false;
 let current = practice.start();
 render(current);
+// Keyboard only: the cursor waits in the first answer field of a new question.
+const focusFirstAnswerField = () => $(current.answerFields[0]).focus();
+focusFirstAnswerField();
 // Voices load asynchronously: report "no French voice" only after voiceschanged or a short wait.
 const voicesLoaded = () => render((current = practice.voicesLoaded()));
 globalThis.speechSynthesis?.addEventListener?.('voiceschanged', voicesLoaded);
@@ -144,9 +147,17 @@ $('answer').addEventListener('submit', (e) => {
     price: () => practice.checkPrice($('price').value),
   }[current.questionType];
   render((current = check()));
+  // A wrong answer puts the cursor in the first field to fix; a checked one on 下一題 (Enter goes on).
+  if (current.error) $(current.answerFields.find((id) => current.error.fields.includes(id))).focus();
+  else if (current.canNext) $('next').focus();
 });
-const goNext = () => render((current = practice.next()));
+const goNext = () => {
+  render((current = practice.next()));
+  focusFirstAnswerField();
+};
 $('next').addEventListener('click', goNext);
 document.addEventListener('keydown', (e) => {
+  // A <select> never submits on Enter by itself: the 月 field checks the answer like the others.
+  if (e.key === 'Enter' && e.target.matches('#answer select') && current.canCheck) { e.preventDefault(); $('answer').requestSubmit(); return; }
   if (e.key === 'Enter' && current.canNext && e.target.id !== 'next' && !e.target.closest('#price-range')) { e.preventDefault(); goNext(); }
 });
