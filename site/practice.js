@@ -76,7 +76,6 @@ function hourWord(hour) {
   return numberWord(hour);
 }
 const heures = (hour) => (hour <= 1 ? 'heure' : 'heures');
-const timeFrench = (hour) => `à ${hourWord(hour)} ${heures(hour)}`;
 // Time patterns (BR-011, A-019, A-024): 'liaison' | 'neuv' | 'normal'.
 const LIAISON_HOURS = [2, 3, 6, 10, 20, 22, 23];
 const timePattern = (hour) => {
@@ -84,8 +83,54 @@ const timePattern = (hour) => {
   if (hour === 9 || hour === 19) return 'neuv';
   return 'normal';
 };
-const markedTime = (hour) => (timePattern(hour) === 'liaison'
-  ? `à ${hourWord(hour)}‿${heures(hour)}` : timeFrench(hour));
+// 時間題 範圍 'minute': plain 24-hour time, or (口語說法 on, half of the questions) a colloquial phrase:
+// et quart, et demie, moins le quart, moins 25/20/10/5, said on the 12-hour clock (midi, minuit at 12 and 0).
+const COLLOQUIAL_MINUTES = [15, 30, 35, 40, 45, 50, 55];
+export const COLLOQUIAL_SHARE = 1 / 2;
+function drawTime(random, { timeScope, timeColloquial }) {
+  const hour = drawHour(random);
+  if (timeScope !== 'minute') return { hour, minute: null, style: 'plain' };
+  const style = timeColloquial && random() < COLLOQUIAL_SHARE ? 'colloquial' : 'plain';
+  const minute = style === 'colloquial'
+    ? COLLOQUIAL_MINUTES[Math.floor(random() * COLLOQUIAL_MINUTES.length)]
+    : Math.floor(random() * 60);
+  return { hour, minute, style };
+}
+// minute is feminine too: une, vingt et une, …
+const minuteWord = (m) => (m === 1 ? 'une' : numberWord(m).replace(/ et un$/, ' et une'));
+// 'moins …' counts down to the next hour.
+const referenceHour = (q) => (q.minute > 30 ? (q.hour + 1) % 24 : q.hour);
+// The hour number said in the sentence (null for midi, minuit).
+function spokenHour(q) {
+  if (q.style !== 'colloquial') return q.hour;
+  const r = referenceHour(q);
+  return r % 12 === 0 ? null : r % 12;
+}
+// 12-hour phrases other than midi/minuit can mean morning or afternoon: both answers count.
+const isAmbiguous = (q) => q.style === 'colloquial' && spokenHour(q) !== null;
+function colloquialTail(q) {
+  if (q.minute === 15) return 'et quart';
+  if (q.minute === 30) return spokenHour(q) === null ? 'et demi' : 'et demie'; // midi, minuit are masculine
+  if (q.minute === 45) return 'moins le quart';
+  return `moins ${numberWord(60 - q.minute)}`;
+}
+const hoursPhrase = (h, marked) => `${hourWord(h)}${marked && timePattern(h) === 'liaison' ? '‿' : ' '}${heures(h)}`;
+// The sentence said for a 時間題; marked puts ‿ on the liaison.
+function timePhrase(q, marked = false) {
+  if (q.style === 'colloquial') {
+    const h = spokenHour(q);
+    const head = h === null ? (referenceHour(q) === 12 ? 'midi' : 'minuit') : hoursPhrase(h, marked);
+    return `à ${head} ${colloquialTail(q)}`;
+  }
+  const head = hoursPhrase(q.hour, marked);
+  return q.minute ? `à ${head} ${minuteWord(q.minute)}` : `à ${head}`;
+}
+const timeAnswer = (q, text) => (isAmbiguous(q) ? text.timeEither(q.hour % 12, q.minute) : text.time(q.hour, q.minute));
+function colloquialNotes(q, text) {
+  if (q.style !== 'colloquial') return [];
+  const notes = text.notes.colloquial(colloquialTail(q), q.minute);
+  return isAmbiguous(q) ? [...notes, text.notes.twelveHour] : notes;
+}
 function timeNotes(hour, text) {
   const pattern = timePattern(hour);
   if (pattern === 'liaison') return text.notes.liaison();
@@ -164,6 +209,7 @@ const QUESTION_TYPES = {
     draw: (random) => ({ type: 'phone', number: drawPhone(random) }),
     same: (a, b) => a.number === b.number,
     spokenText: (q) => phoneFrench(q.number),
+    leadInMs: 1000, // 電話號碼題: a 1 s pause after ▶ before the number starts
     resultLines: (r, text) => bracketedLines(r, r.correctPhone, text),
     describe: (j, text) => ({
       isCorrect: j.isCorrect,
@@ -179,22 +225,27 @@ const QUESTION_TYPES = {
   },
   time: {
     answerFields: ['hour'],
+    fieldsFor: (q) => (q.minute === null ? ['hour'] : ['hour', 'minute']),
     showSpecialOnly: false, // A-026
     showPriceSettings: false,
-    draw: (random) => ({ type: 'time', hour: drawHour(random) }),
-    same: (a, b) => a.hour === b.hour,
-    spokenText: (q) => timeFrench(q.hour),
+    showTimeSettings: true,
+    draw: (random, settings) => ({ type: 'time', ...drawTime(random, settings) }),
+    same: (a, b) => a.hour === b.hour && a.minute === b.minute && a.style === b.style,
+    spokenText: (q) => timePhrase(q),
     // SCR-001: same layout as 日期題, the French on its own line.
     resultLines: (r, text) => ({ correct: [r.isCorrect ? r.correctTime : text.correctAnswer(r.correctTime)], fr: r.textFr }),
-    describe: (j, text) => ({
-      isCorrect: j.isCorrect,
-      message: j.isCorrect ? text.correct : text.wrong,
-      correctTime: text.time(j.question.hour),
-      textFr: markedTime(j.question.hour),
-      pattern: timePattern(j.question.hour),
-      patternNotes: timeNotes(j.question.hour, text),
-      yourAnswer: j.isCorrect ? null : text.time(j.hour),
-    }),
+    describe: (j, text) => {
+      const q = j.question;
+      return {
+        isCorrect: j.isCorrect,
+        message: j.isCorrect ? text.correct : text.wrong,
+        correctTime: timeAnswer(q, text),
+        textFr: timePhrase(q, true),
+        pattern: timePattern(spokenHour(q)),
+        patternNotes: [...timeNotes(spokenHour(q), text), ...colloquialNotes(q, text)],
+        yourAnswer: j.isCorrect ? null : text.time(j.hour, j.minute),
+      };
+    },
   },
   price: {
     answerFields: ['price'],
@@ -227,7 +278,6 @@ export function createPractice({ random, speaker }) {
   let error = null; // { fields, at, key }: key into the 介面語言's errors
   const score = { correct: 0, answered: 0 };
   let rate = 'normal';
-  let rateNotice = false;
   let playing = false;
   let playError = false;
   let specialOnly = false;
@@ -241,11 +291,14 @@ export function createPractice({ random, speaker }) {
   let priceSettingsNotice = false;
   let customPriceRange = false; // 自訂 picked: the min/max fields stay shown until a preset is picked
   let priceRangeError = null; // ids of the wrong 金額區間 fields: ['price-min' | 'price-max']
+  let timeScope = 'hour'; // 時間題 範圍: 'hour' (只有時) | 'minute' (時和分)
+  let timeColloquial = false; // 時和分 only: half the questions use 口語說法 (moins, et quart, et demie)
+  let timeSettingsNotice = false;
 
   function drawQuestionUnlikePrevious() {
     const kind = QUESTION_TYPES[questionType];
     let drawn;
-    const settings = { specialOnly, priceRange, currency };
+    const settings = { specialOnly, priceRange, currency, timeScope, timeColloquial };
     do drawn = kind.draw(random, settings);
     while (question?.type === questionType && !kind.allowsRepeat?.(settings) && kind.same(question, drawn));
     question = drawn;
@@ -265,6 +318,14 @@ export function createPractice({ random, speaker }) {
   function priceSettingsChanged() {
     if (questionType !== 'price') return view(); // only remembered until 價格題
     if (judgement) priceSettingsNotice = true;
+    else replaceUncheckedQuestion();
+    return view();
+  }
+
+  // A new 時間題 setting replaces an unchecked 時間題 at once, else applies from the next question.
+  function timeSettingsChanged() {
+    if (questionType !== 'time') return view();
+    if (judgement) timeSettingsNotice = true;
     else replaceUncheckedQuestion();
     return view();
   }
@@ -328,7 +389,12 @@ export function createPractice({ random, speaker }) {
       priceSettingsNotice: priceSettingsNotice ? text.nextQuestionNotice : null,
       questionType,
       showSpecialOnly: kind.showSpecialOnly,
-      answerFields: [...kind.answerFields],
+      answerFields: [...(kind.fieldsFor?.(question) ?? kind.answerFields)],
+      showTimeSettings: Boolean(kind.showTimeSettings),
+      timeScope,
+      timeColloquial,
+      showTimeColloquial: timeScope === 'minute',
+      timeSettingsNotice: timeSettingsNotice ? text.nextQuestionNotice : null,
       specialOnly,
       specialOnlyNotice: specialOnlyNotice ? text.nextQuestionNotice : null,
       questionId,
@@ -344,7 +410,6 @@ export function createPractice({ random, speaker }) {
       canPlay: true,
       voiceError: hasVoice || !voicesLoaded ? null : text.voiceError,
       rate,
-      rateNotice: rateNotice ? text.rateNotice[rate] : null,
       playing,
       playStatus: playing ? text.playing : null,
       playError: playError ? text.playFailed : null,
@@ -363,17 +428,14 @@ export function createPractice({ random, speaker }) {
     play() {
       // Always try: Chrome can speak French by lang even when getVoices() lists no French voice.
       speaker.stop();
-      speaker.speak(QUESTION_TYPES[questionType].spokenText(question), rate);
+      const kind = QUESTION_TYPES[questionType];
+      speaker.speak(kind.spokenText(question), rate, { delayMs: kind.leadInMs ?? 0 });
       playing = true;
       playError = false;
-      rateNotice = false;
       return view();
     },
     setRate(newRate) {
-      if (newRate !== rate) {
-        rate = newRate;
-        rateNotice = true;
-      }
+      rate = newRate;
       return view();
     },
     setSpecialOnly(on) {
@@ -399,9 +461,22 @@ export function createPractice({ random, speaker }) {
       playError = false;
       specialOnlyNotice = false;
       priceSettingsNotice = false;
+      timeSettingsNotice = false;
       customPriceRange = false; // back in 價格題 the matching preset shows, else 自訂
       drawQuestionUnlikePrevious();
       return view();
+    },
+    setTimeScope(scope) {
+      if (!['hour', 'minute'].includes(scope) || scope === timeScope) return view();
+      timeScope = scope;
+      return timeSettingsChanged();
+    },
+    setTimeColloquial(on) {
+      on = Boolean(on);
+      if (on === timeColloquial) return view();
+      timeColloquial = on;
+      if (timeScope !== 'minute') return view(); // only used with 時和分
+      return timeSettingsChanged();
     },
     setCurrency(newCurrency) {
       if (!SYMBOLS[newCurrency] || newCurrency === currency) return view();
@@ -459,6 +534,7 @@ export function createPractice({ random, speaker }) {
       error = null;
       specialOnlyNotice = false;
       priceSettingsNotice = false;
+      timeSettingsNotice = false;
       drawQuestionUnlikePrevious();
       playing = false;
       playError = false;
@@ -470,7 +546,8 @@ export function createPractice({ random, speaker }) {
       return judgePhone(text);
     },
     // 時間題 only; ignored in another 題型. BR-012, A-025: blank or not a whole 0–23 is not judged.
-    checkTime(answer) {
+    // With minutes: the minute must be a whole 0–59; a 12-hour 口語說法 accepts morning or afternoon.
+    checkTime(answer, minuteAnswer) {
       if (judgement || questionType !== 'time') return view();
       if (isBlank(answer) || String(answer).trim() === '') {
         error = { fields: ['hour'], at: 'hour', key: 'hourBlank' };
@@ -481,7 +558,20 @@ export function createPractice({ random, speaker }) {
         error = { fields: ['hour'], at: 'hour', key: 'hourRange' };
         return view();
       }
-      return judge(hour === question.hour, { hour });
+      let minute = null;
+      if (question.minute !== null) {
+        if (isBlank(minuteAnswer) || String(minuteAnswer).trim() === '') {
+          error = { fields: ['minute'], at: 'minute', key: 'minuteBlank' };
+          return view();
+        }
+        minute = Number(minuteAnswer);
+        if (!Number.isInteger(minute) || minute < 0 || minute > 59) {
+          error = { fields: ['minute'], at: 'minute', key: 'minuteRange' };
+          return view();
+        }
+      }
+      const hourRight = hour === question.hour || (isAmbiguous(question) && hour % 12 === question.hour % 12);
+      return judge(hourRight && minute === question.minute, { hour, minute });
     },
     // 價格題 only; ignored in another 題型. BR-015, A-028: spaces and €, $ around it are ignored;
     // blank or not a whole number is not judged.

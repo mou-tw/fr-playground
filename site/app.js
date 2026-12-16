@@ -48,15 +48,17 @@ function render(view) {
   $('score').textContent = view.scoreText;
   $('play').disabled = !view.canPlay;
   $('score-bar').firstElementChild.style.width = `${view.score.answered ? (view.score.correct / view.score.answered) * 100 : 0}%`;
-  // Player bar: 播放中… or the rate notice; a failure or the voice warning goes in the strip below it.
-  $('status').textContent = view.playStatus ?? view.rateNotice ?? '';
+  // Player bar: 播放中…; a failure or the voice warning goes in the strip below it.
+  $('status').textContent = view.playStatus ?? '';
   $('voice-banner').textContent = view.playError ?? view.voiceError ?? '';
   // 出題設定: the button shows only for a 題型 with settings; the settings open and close with it.
-  const hasSettings = view.showPriceSettings || view.showSpecialOnly;
+  const hasSettings = view.showPriceSettings || view.showSpecialOnly || view.showTimeSettings;
   $('settings-toggle').hidden = !hasSettings;
   $('settings-toggle').setAttribute('aria-expanded', settingsOpen);
   $('settings').hidden = !(hasSettings && settingsOpen);
   document.querySelector(`input[name="rate"][value="${view.rate}"]`).checked = true;
+  // The player bar's look follows the 語速: soft and light for 慢, dark for 正常.
+  $('card').dataset.rate = view.rate;
   document.querySelector(`input[name="question-type"][value="${view.questionType}"]`).checked = true;
   // Each 題型 radio has its answer fields in '<題型>-fields'.
   document.querySelectorAll('input[name="question-type"]').forEach((r) => { $(`${r.value}-fields`).hidden = r.value !== view.questionType; });
@@ -74,6 +76,12 @@ function render(view) {
   for (const id of ['price-min', 'price-max']) $(id).classList.toggle('invalid', !!rangeError?.fields.includes(id));
   $('price-range-error').textContent = rangeError?.message ?? '';
   $('price-settings-notice').textContent = view.priceSettingsNotice ?? '';
+  $('time-settings').hidden = !view.showTimeSettings;
+  document.querySelector(`input[name="time-scope"][value="${view.timeScope}"]`).checked = true;
+  $('time-colloquial-area').hidden = !view.showTimeColloquial;
+  $('time-colloquial').checked = view.timeColloquial;
+  $('time-settings-notice').textContent = view.timeSettingsNotice ?? '';
+  $('minute-area').hidden = !view.answerFields.includes('minute');
   $('special-only-area').hidden = !view.showSpecialOnly;
   $('special-only').checked = view.specialOnly;
   $('special-only-notice').textContent = view.specialOnlyNotice ?? '';
@@ -119,6 +127,8 @@ $('play').addEventListener('click', () => render((current = practice.play())));
 $('rate').addEventListener('change', (e) => render((current = practice.setRate(e.target.value))));
 $('special-only').addEventListener('change', (e) => render((current = practice.setSpecialOnly(e.target.checked))));
 $('price-range-presets').addEventListener('change', (e) => render((current = practice.setPriceRangePreset(e.target.value))));
+$('time-scope').addEventListener('change', (e) => render((current = practice.setTimeScope(e.target.value))));
+$('time-colloquial').addEventListener('change', (e) => render((current = practice.setTimeColloquial(e.target.checked))));
 $('currency').addEventListener('change', (e) => render((current = practice.setCurrency(e.target.value))));
 // 金額區間 applies when a field is left or Enter is pressed in it (change fires for both).
 const setPriceRange = () => render((current = practice.setPriceRange($('price-min').value, $('price-max').value)));
@@ -130,7 +140,7 @@ $('answer').addEventListener('submit', (e) => {
   const check = {
     date: () => practice.check($('day').value, $('month').value),
     phone: () => practice.checkPhone($('phone').value),
-    time: () => practice.checkTime($('hour').value),
+    time: () => practice.checkTime($('hour').value, $('minute').value),
     price: () => practice.checkPrice($('price').value),
   }[current.questionType];
   render((current = check()));

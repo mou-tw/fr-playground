@@ -27,7 +27,7 @@ test('play speaks "le + day + month" in French, stopping first (BR-002)', () => 
   const { practice, speaker } = practiceOn(14, 7);
   practice.start();
   practice.play();
-  assert.deepEqual(speaker.calls, [{ type: 'stop' }, { type: 'speak', text: 'le quatorze juillet', rate: 'normal' }]);
+  assert.deepEqual(speaker.calls, [{ type: 'stop' }, { type: 'speak', text: 'le quatorze juillet', rate: 'normal', delayMs: 0 }]);
 });
 
 const SAMPLE_DATES = [ // D1–D9 from seed-data.json
