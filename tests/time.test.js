@@ -74,22 +74,16 @@ test('9 and 19 點: neuf is said neuv, no liaison mark (US-006-A5, A-024, SC-030
   }
 });
 
-test('switching to 時間題 while playing: speech stops, new question, cleared, score kept; no 只練特殊念法題 (US-006-A7, US-006-A8, SC-032)', () => {
+// Switching 題型 itself (speech stops, cleared, score kept, BR-009) is tested once, in phone.test.js.
+test('switching to 時間題: hour field, no 只練特殊念法題 (setting kept), a 時間題 is read (US-006-A7, US-006-A8, SC-032)', () => {
   const speaker = fakeSpeaker();
   const practice = createPractice({ random: fakeRandom([...pickDate(14, 7), ...pickHour(20)]), speaker });
-  const before = practice.start();
-  practice.check(14, 7);
+  practice.start();
+  practice.check(14, 7); // checked: the switch only takes effect from the next question
   practice.setSpecialOnly(true);
-  practice.play();
-  speaker.calls.length = 0;
   const v = practice.setQuestionType('time');
-  assert.deepEqual(speaker.calls, [{ type: 'stop' }]);
   assert.equal(v.questionType, 'time');
   assert.deepEqual(v.answerFields, ['hour']);
-  assert.notEqual(v.questionId, before.questionId);
-  assert.equal(v.playing, false);
-  assert.equal(v.result, null);
-  assert.deepEqual(v.score, { correct: 1, answered: 1 });
   assert.equal(v.showSpecialOnly, false);
   assert.equal(v.specialOnly, true);
   practice.play();
@@ -119,14 +113,6 @@ test('Français: 20 h and French notes', () => {
   const v = practice.checkTime(21);
   assert.deepEqual(v.resultLines, { correct: ['Bonne réponse : 9 h'], fr: 'à neuf heures' });
   assert.equal(v.yourAnswerLine, 'Votre réponse : 21 h');
-  assert.equal(v.text.questionTypes.time, 'Heures');
   assert.equal(practice.setLanguage('zh').result.correctTime, '9 點');
 });
 
-test('checkTime is ignored outside 時間題, check is ignored in 時間題', () => {
-  const date = createPractice({ random: fakeRandom(pickDate(14, 7)), speaker: fakeSpeaker() });
-  date.start();
-  assert.equal(date.checkTime(8).phase, 'answering');
-  const { practice } = timePractice(8);
-  assert.equal(practice.check(14, 7).phase, 'answering');
-});

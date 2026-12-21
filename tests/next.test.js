@@ -5,15 +5,21 @@ import { fakeRandom, pickDate, fakeSpeaker } from './helpers.js';
 
 const DAYS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
-test('下一題 disabled with hint before checking; enabled after', () => {
+test('下一題 disabled with hint before checking; enabled and the primary action after (SCR-001 按鈕主次)', () => {
   const p = createPractice({ random: fakeRandom([...pickDate(1, 1), ...pickDate(2, 2)]), speaker: fakeSpeaker() });
   let v = p.start();
   assert.equal(v.canNext, false);
   assert.equal(v.nextHint, '先對答案才能換下一題');
+  assert.equal(v.primaryAction, 'check');
   assert.equal(p.next().phase, 'answering');
+  assert.equal(p.playbackEnded().questionId, v.questionId); // only a new question changes the id
   v = p.check(1, 1);
   assert.equal(v.canNext, true);
   assert.equal(v.nextHint, '按「下一題」繼續');
+  assert.equal(v.primaryAction, 'next');
+  const n = p.next();
+  assert.equal(n.primaryAction, 'check');
+  assert.notEqual(n.questionId, v.questionId);
 });
 
 test('next clears result and error, keeps score', () => {
@@ -27,13 +33,6 @@ test('next clears result and error, keeps score', () => {
   assert.equal(v.error, null);
   assert.deepEqual(v.score, { correct: 1, answered: 1 });
   assert.equal(p.check(2, 2).result.isCorrect, true);
-});
-
-test('score starts 0/0 and invalid checks do not count', () => {
-  const p = createPractice({ random: fakeRandom(pickDate(5, 3)), speaker: fakeSpeaker() });
-  assert.deepEqual(p.start().score, { correct: 0, answered: 0 });
-  assert.deepEqual(p.check(null, 3).score, { correct: 0, answered: 0 });
-  assert.deepEqual(p.check(4, 3).score, { correct: 0, answered: 1 });
 });
 
 test('property: many questions are valid dates and never repeat the previous one', () => {

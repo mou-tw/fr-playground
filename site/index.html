@@ -18,7 +18,15 @@
         <label><input type="radio" name="question-type" value="phone"><span data-text="questionTypes.phone">電話號碼題</span></label>
         <label><input type="radio" name="question-type" value="time"><span data-text="questionTypes.time">時間題</span></label>
         <label><input type="radio" name="question-type" value="price"><span data-text="questionTypes.price">價格題</span></label>
+        <label><input type="radio" name="question-type" value="age"><span data-text="questionTypes.age">年齡題</span></label>
       </fieldset>
+      <div id="time-limit">
+        <label><input id="time-limit-on" type="checkbox"> <span data-text="timeLimit">限時作答</span></label>
+        <label id="time-limit-seconds-area"><span data-text="timeLimitSecondsLabel">秒數</span>
+          <input id="time-limit-seconds" type="text" inputmode="numeric" autocomplete="off" aria-describedby="time-limit-error"></label>
+        <span id="time-limit-notice" aria-live="polite"></span>
+        <span id="time-limit-error" class="field-error" role="alert"></span>
+      </div>
       <div id="score-bar" aria-hidden="true"><span></span></div>
     </aside>
     <section id="card">
@@ -29,6 +37,7 @@
         <label><input type="radio" name="rate" value="normal" checked><span data-text="rates.normal">正常</span></label>
         <label><input type="radio" name="rate" value="slow"><span data-text="rates.slow">慢</span></label>
       </fieldset>
+      <p id="timer"></p>
       <p id="status" aria-live="polite"></p>
       <button id="settings-toggle" type="button" aria-expanded="false" aria-controls="settings">
         <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h8M16 6h4M4 12h2M10 12h10M4 18h11M19 18h1"/><circle cx="14" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>
@@ -108,6 +117,12 @@
           <span class="with-unit"><input id="price" type="text" inputmode="numeric" autocomplete="off" aria-describedby="price-error"> <span id="price-symbol">€</span></span>
         </label>
         <span id="price-error" class="field-error" role="alert"></span>
+      </div>
+      <div id="age-fields" hidden>
+        <label><span data-text="ageLabel">年齡</span>
+          <span class="with-unit"><input id="age" type="text" inputmode="numeric" autocomplete="off" aria-describedby="age-error"> <span data-text="ageUnit">歲</span></span>
+        </label>
+        <span id="age-error" class="field-error" role="alert"></span>
       </div>
       <button id="check" class="primary" type="submit" data-text="check">對答案</button>
     </form>

@@ -24,7 +24,7 @@ test('switching to Français changes the texts but keeps the question, score and
   assert.equal(v.language, 'fr');
   assert.equal(v.text.check, 'Vérifier');
   assert.equal(v.text.title, 'Écoute du français');
-  assert.deepEqual(v.text.questionTypes, { date: 'Dates', phone: 'Téléphone', time: 'Heures', price: 'Prix' });
+  assert.deepEqual(v.text.questionTypes, { date: 'Dates', phone: 'Téléphone', time: 'Heures', price: 'Prix', age: 'Âge' });
   assert.equal(v.text.specialOnly, 'Cas particuliers');
   assert.deepEqual(v.text.switchLanguage, { to: 'zh', label: '中文' });
   assert.equal(v.text.questionSettings, 'Questions');

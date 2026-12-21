@@ -1,6 +1,7 @@
 // SCR-001 thin renderer: turns user input into Practice actions and draws the returned view state.
 import { createPractice } from './practice.js';
 import { createBrowserSpeaker } from './browser-speaker.js';
+import { createBrowserTimer } from './browser-timer.js';
 import { UI_TEXT } from './ui-text.js';
 
 const $ = (id) => document.getElementById(id);
@@ -8,7 +9,14 @@ const speaker = createBrowserSpeaker({
   onEnd: () => render((current = practice.playbackEnded())),
   onError: () => render((current = practice.playbackFailed())),
 });
-const practice = createPractice({ random: Math.random, speaker });
+// 限時作答: each second advances the countdown; at time up the cursor goes to 下一題 like after checking.
+const timer = createBrowserTimer({
+  onTick: () => {
+    render((current = practice.tick()));
+    if (current.result?.timedOut && document.activeElement?.closest('#answer')) $('next').focus();
+  },
+});
+const practice = createPractice({ random: Math.random, speaker, timer });
 
 // 介面語言: every [data-text="a.b"] element shows view.text.a.b; month options show view.text.months.
 function renderTexts(view) {
@@ -82,6 +90,15 @@ function render(view) {
   $('time-colloquial').checked = view.timeColloquial;
   $('time-settings-notice').textContent = view.timeSettingsNotice ?? '';
   $('minute-area').hidden = !view.answerFields.includes('minute');
+  // 限時作答 (A-032, A-033): the 秒數 field shows while it is on; the countdown sits in the player bar.
+  $('time-limit-on').checked = view.timeLimitOn;
+  $('time-limit-seconds-area').hidden = !view.timeLimitOn;
+  if (!view.timeLimitError) $('time-limit-seconds').value = view.timeLimitSeconds;
+  $('time-limit-seconds').classList.toggle('invalid', !!view.timeLimitError);
+  $('time-limit-error').textContent = view.timeLimitError?.message ?? '';
+  $('time-limit-notice').textContent = view.timeLimitNotice ?? '';
+  $('timer').textContent = view.timerStatus ?? '';
+  $('timer').classList.toggle('urgent', view.timerUrgent);
   $('special-only-area').hidden = !view.showSpecialOnly;
   $('special-only').checked = view.specialOnly;
   $('special-only-notice').textContent = view.specialOnlyNotice ?? '';
@@ -128,6 +145,9 @@ $('language').addEventListener('click', (e) => render((current = practice.setLan
 $('settings-toggle').addEventListener('click', () => { settingsOpen = !settingsOpen; render(current); });
 $('play').addEventListener('click', () => render((current = practice.play())));
 $('rate').addEventListener('change', (e) => render((current = practice.setRate(e.target.value))));
+$('time-limit-on').addEventListener('change', (e) => render((current = practice.setTimeLimit(e.target.checked))));
+// 秒數 applies when the field is left or Enter is pressed in it.
+$('time-limit-seconds').addEventListener('change', (e) => render((current = practice.setTimeLimitSeconds(e.target.value))));
 $('special-only').addEventListener('change', (e) => render((current = practice.setSpecialOnly(e.target.checked))));
 $('price-range-presets').addEventListener('change', (e) => render((current = practice.setPriceRangePreset(e.target.value))));
 $('time-scope').addEventListener('change', (e) => render((current = practice.setTimeScope(e.target.value))));
@@ -145,6 +165,7 @@ $('answer').addEventListener('submit', (e) => {
     phone: () => practice.checkPhone($('phone').value),
     time: () => practice.checkTime($('hour').value, $('minute').value),
     price: () => practice.checkPrice($('price').value),
+    age: () => practice.checkAge($('age').value),
   }[current.questionType];
   render((current = check()));
   // A wrong answer puts the cursor in the first field to fix; a checked one on 下一題 (Enter goes on).
@@ -159,5 +180,5 @@ $('next').addEventListener('click', goNext);
 document.addEventListener('keydown', (e) => {
   // A <select> never submits on Enter by itself: the 月 field checks the answer like the others.
   if (e.key === 'Enter' && e.target.matches('#answer select') && current.canCheck) { e.preventDefault(); $('answer').requestSubmit(); return; }
-  if (e.key === 'Enter' && current.canNext && e.target.id !== 'next' && !e.target.closest('#price-range')) { e.preventDefault(); goNext(); }
+  if (e.key === 'Enter' && current.canNext && e.target.id !== 'next' && !e.target.closest('#price-range, #time-limit')) { e.preventDefault(); goNext(); }
 });
