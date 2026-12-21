@@ -128,11 +128,3 @@ test('電話號碼題 hides 只練特殊念法題; toggling it there only rememb
   assert.notEqual(p.check(1, 1).result.pattern, 'normal');
 });
 
-test('日期題 result lines keep the French on its own line (SCR-001, US-001-A3)', () => {
-  const right = createPractice({ random: fakeRandom(pickDate(14, 7)), speaker: fakeSpeaker() });
-  right.start();
-  assert.deepEqual(right.check(14, 7).resultLines, { correct: ['7 月 14 日'], fr: 'le quatorze juillet' });
-  const wrong = createPractice({ random: fakeRandom(pickDate(14, 7)), speaker: fakeSpeaker() });
-  wrong.start();
-  assert.deepEqual(wrong.check(14, 6).resultLines, { correct: ['正確答案：7 月 14 日'], fr: 'le quatorze juillet' });
-});

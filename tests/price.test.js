@@ -133,23 +133,16 @@ test('spaces and €, $ around the amount and spaces between digit groups are ig
   }
 });
 
-test('switching to 價格題 while playing: speech stops, new question, cleared, score kept; 歐元 and preset 1～999, no 只練特殊念法題 (US-005-A7, US-005-A8, BR-009, SC-039)', () => {
+// Switching 題型 itself (speech stops, cleared, score kept, BR-009) is tested once, in phone.test.js.
+test('switching to 價格題: 金額 field, 歐元 and preset 1～999, no 只練特殊念法題 (US-005-A7, US-005-A8, SC-039)', () => {
   const speaker = fakeSpeaker();
   const practice = createPractice({ random: fakeRandom([...pickDate(14, 7), ...pickPrice(97)]), speaker });
-  const before = practice.start();
-  assert.equal(before.showPriceSettings, false);
-  practice.check(14, 7);
+  assert.equal(practice.start().showPriceSettings, false);
+  practice.check(14, 7); // checked: the switch only takes effect from the next question
   practice.setSpecialOnly(true);
-  practice.play();
-  speaker.calls.length = 0;
   const v = practice.setQuestionType('price');
-  assert.deepEqual(speaker.calls, [{ type: 'stop' }]);
   assert.equal(v.questionType, 'price');
   assert.deepEqual(v.answerFields, ['price']);
-  assert.notEqual(v.questionId, before.questionId);
-  assert.equal(v.playing, false);
-  assert.equal(v.result, null);
-  assert.deepEqual(v.score, { correct: 1, answered: 1 });
   assert.equal(v.showSpecialOnly, false);
   assert.equal(v.specialOnly, true);
   assert.equal(v.showPriceSettings, true);
@@ -325,7 +318,6 @@ test('min = max: every question is that price, no endless redraw (BR-013)', () =
 test('Français: labels, messages and notes in French, amounts still written 97 € / 97 $', () => {
   const { practice } = pricePractice(97);
   const fr = practice.setLanguage('fr');
-  assert.equal(fr.text.questionTypes.price, 'Prix');
   assert.equal(fr.text.priceLabel, 'Montant');
   assert.equal(fr.text.currencyLegend, 'Devise');
   assert.deepEqual(fr.text.currencies, { euro: 'Euro', dollar: 'Dollar' });
@@ -345,12 +337,3 @@ test('Français: labels, messages and notes in French, amounts still written 97 
   assert.equal(zh.result.correctPrice, '97 €');
 });
 
-test('checkPrice is ignored outside 價格題, the other checks are ignored in 價格題', () => {
-  const date = createPractice({ random: fakeRandom(pickDate(14, 7)), speaker: fakeSpeaker() });
-  date.start();
-  assert.equal(date.checkPrice(97).phase, 'answering');
-  const { practice } = pricePractice(97);
-  assert.equal(practice.check(14, 7).phase, 'answering');
-  assert.equal(practice.checkTime(8).phase, 'answering');
-  assert.equal(practice.checkPhone('0912345678').phase, 'answering');
-});

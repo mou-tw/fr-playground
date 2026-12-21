@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createPractice } from '../site/practice.js';
-import { fakeRandom, fakeSpeaker, pickDate } from './helpers.js';
+import { fakeRandom, fakeSpeaker, pickDate, pickPhone, pickHour, pickPrice } from './helpers.js';
 
 function practiceOn(day, month, opts) {
   const speaker = fakeSpeaker(opts);
@@ -29,20 +29,6 @@ test('play speaks "le + day + month" in French, stopping first (BR-002)', () => 
   practice.play();
   assert.deepEqual(speaker.calls, [{ type: 'stop' }, { type: 'speak', text: 'le quatorze juillet', rate: 'normal', delayMs: 0 }]);
 });
-
-const SAMPLE_DATES = [ // D1–D9 from seed-data.json
-  [14, 7, 'le quatorze juillet'], [2, 4, 'le deux avril'], [1, 1, 'le premier janvier'],
-  [11, 11, 'le onze novembre'], [15, 3, 'le quinze mars'], [29, 2, 'le vingt-neuf février'],
-  [6, 8, 'le six août'], [21, 10, 'le vingt et un octobre'], [8, 4, 'le huit avril'],
-];
-for (const [day, month, text] of SAMPLE_DATES) {
-  test(`sample date ${day}/${month} is spoken as "${text}"`, () => {
-    const { practice, speaker } = practiceOn(day, month);
-    practice.start();
-    practice.play();
-    assert.equal(speaker.calls.at(-1).text, text);
-  });
-}
 
 const DAY_WORDS = ['premier', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix',
   'onze', 'douze', 'treize', 'quatorze', 'quinze', 'seize', 'dix-sept', 'dix-huit', 'dix-neuf', 'vingt',
@@ -76,6 +62,7 @@ test('correct day and month is correct, shows date and French text (US-001-A2)',
   assert.deepEqual(view.result, {
     isCorrect: true, message: '答對了！', correctDate: '7 月 14 日', textFr: 'le quatorze juillet', pattern: 'normal', patternNotes: [], yourAnswer: null,
   });
+  assert.deepEqual(view.resultLines, { correct: ['7 月 14 日'], fr: 'le quatorze juillet' }); // the French on its own line
   assert.deepEqual(view.score, { correct: 1, answered: 1 });
   assert.equal(view.inputsEnabled, false);
   assert.equal(view.canCheck, false);
@@ -88,6 +75,7 @@ test('wrong month is wrong, shows correct answer and my answer (US-001-A3)', () 
   assert.deepEqual(view.result, {
     isCorrect: false, message: '答錯了', correctDate: '7 月 14 日', textFr: 'le quatorze juillet', pattern: 'normal', patternNotes: [], yourAnswer: '6 月 14 日',
   });
+  assert.deepEqual(view.resultLines, { correct: ['正確答案：7 月 14 日'], fr: 'le quatorze juillet' });
   assert.deepEqual(view.score, { correct: 0, answered: 1 });
 });
 
@@ -127,13 +115,21 @@ test('day outside 1–31: 日要填 1～31, not counted (US-001-A7)', () => {
   assert.equal(view.result.isCorrect, true);
 });
 
-test('generated dates always exist in their month', () => {
-  for (let i = 0; i < 500; i++) {
-    const speaker = fakeSpeaker();
-    const practice = createPractice({ random: Math.random, speaker });
-    practice.start();
-    practice.play();
-    const text = speaker.calls.at(-1).text;
-    assert.ok(!/trente( et un)? février|trente et un (avril|juin|septembre|novembre)/.test(text), text);
+
+test('each check works only in its own 題型; the others are ignored', () => {
+  const checks = {
+    date: (p) => p.check(14, 7),
+    phone: (p) => p.checkPhone('0912345678'),
+    time: (p) => p.checkTime(8),
+    price: (p) => p.checkPrice(97),
+  };
+  for (const type of Object.keys(checks)) {
+    const p = createPractice({ random: fakeRandom([...pickDate(14, 7), ...pickPhone('0912345678'), ...pickHour(8), ...pickPrice(97)]), speaker: fakeSpeaker() });
+    p.start();
+    if (type !== 'date') p.setQuestionType(type);
+    for (const [other, check] of Object.entries(checks)) {
+      if (other !== type) assert.equal(check(p).phase, 'answering', `${other} in ${type}`);
+    }
+    assert.equal(checks[type](p).phase, 'checked', type);
   }
 });

@@ -18,7 +18,7 @@ main { max-width: 60rem; margin: 0 auto; display: grid; grid-template-columns: 1
 
 /* Sidebar: title with the 介面語言 button, the 題型 list, then the score */
 #sidebar { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 1rem; position: sticky; top: 1rem;
-  display: grid; grid-template-columns: 1fr auto; grid-template-areas: "title lang" "types types" "score score" "bar bar"; align-items: center; gap: 0 0.5rem; }
+  display: grid; grid-template-columns: 1fr auto; grid-template-areas: "title lang" "types types" "limit limit" "score score" "bar bar"; align-items: center; gap: 0 0.5rem; }
 #sidebar h1 { grid-area: title; font-size: 1.15rem; margin: 0; white-space: nowrap; }
 #language { grid-area: lang; border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 0.15rem 0.65rem; font-size: 0.82rem; color: var(--muted); }
 #language:hover { border-color: var(--blue); color: var(--blue); }
@@ -30,6 +30,17 @@ main { max-width: 60rem; margin: 0 auto; display: grid; grid-template-columns: 1
 #question-type label:hover span { background: var(--blue-50); }
 #question-type input:checked + span { background: var(--blue); color: #fff; font-weight: 600; }
 #score { grid-area: score; margin-top: 1rem; padding-top: 0.8rem; border-top: 1px solid #eef1f5; font-weight: 700; font-variant-numeric: tabular-nums; }
+#time-limit { grid-area: limit; margin-top: 1rem; padding-top: 0.8rem; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem; font-size: 0.92rem; }
+#time-limit label { cursor: pointer; }
+#time-limit-seconds-area { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.85rem; color: var(--muted); }
+#time-limit-seconds-area[hidden] { display: none; }
+#time-limit-seconds { width: 3rem; font-size: 0.95rem; padding: 0.2rem 0.4rem; border: 1px solid var(--line); border-radius: 6px; }
+#time-limit-notice { color: var(--muted); font-size: 0.85rem; }
+#time-limit-notice:empty, #time-limit-error:empty { display: none; }
+#timer { margin: 0 0 0 auto; font-size: 0.9rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#timer:empty { display: none; }
+#timer.urgent { color: #fff; background: var(--red); border-radius: 999px; padding: 0.15rem 0.6rem; font-weight: bold; }
+#timer:not(:empty) + #status { margin-left: 0; }
 #score-bar { grid-area: bar; height: 0.4rem; background: #eef1f5; border-radius: 999px; overflow: hidden; margin-top: 0.4rem; }
 #score-bar span { display: block; height: 100%; background: var(--green); }
 
@@ -104,7 +115,7 @@ main { max-width: 60rem; margin: 0 auto; display: grid; grid-template-columns: 1
 @media (max-width: 720px) {
   body { padding: 0.6rem; }
   main { grid-template-columns: minmax(0, 1fr); gap: 0.8rem; }
-  #sidebar { position: static; padding: 0.8rem; grid-template-columns: 1fr auto auto; grid-template-areas: "title score lang" "types types types"; }
+  #sidebar { position: static; padding: 0.8rem; grid-template-columns: 1fr auto auto; grid-template-areas: "title score lang" "types types types" "limit limit limit"; }
   #score { margin: 0; padding: 0; border: 0; color: var(--green); font-size: 0.85rem; }
   #score-bar { display: none; }
   #question-type { margin-top: 0.7rem; display: flex; gap: 0.3rem; overflow-x: auto; }
@@ -115,5 +126,7 @@ main { max-width: 60rem; margin: 0 auto; display: grid; grid-template-columns: 1
   #play { min-width: 0; padding: 0.5rem 0.85rem; }
   #status { margin-left: 0; }
   #status:empty { display: none; }
+  #time-limit { margin-top: 0.6rem; padding-top: 0.6rem; }
+  #timer { margin-left: 0; }
   #settings-toggle { margin-left: auto; padding: 0.3rem 0.6rem; }
 }

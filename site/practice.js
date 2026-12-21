@@ -180,6 +180,40 @@ function bracketedLines(r, correct, text) {
   return { correct: [before, { fr: r.textFr }, after], fr: null };
 }
 
+// 年齡題: one age 1–99 said '<subject> <number> an(s)', the subject one of eight persons.
+// link: how the subject runs into its verb ('elision' j'ai, 'liaison' nous‿avons, 'enchainement' il‿a, null tu as).
+const AGE_SUBJECTS = [
+  { words: ["J'ai"], link: 'elision' },
+  { words: ['Tu', 'as'], link: null },
+  { words: ['Il', 'a'], link: 'enchainement' },
+  { words: ['Elle', 'a'], link: 'enchainement' },
+  { words: ['Nous', 'avons'], link: 'liaison' },
+  { words: ['Vous', 'avez'], link: 'liaison' },
+  { words: ['Ils', 'ont'], link: 'liaison' },
+  { words: ['Elles', 'ont'], link: 'liaison' },
+];
+const drawAge = (random) => ({ age: 1 + Math.floor(random() * 99), subject: Math.floor(random() * AGE_SUBJECTS.length) });
+// How the number runs into an(s): every age links. 'liaison' after a silent final consonant (deux‿ans),
+// 'neuv' for neuf (said neuv, a note without ‿ as A-024), else 'enchainement' (cinq‿ans, onze‿ans).
+const AGE_LIAISON_WORDS = ['un', 'deux', 'trois', 'six', 'dix', 'vingt', 'vingts'];
+function ageLink(age) {
+  const last = numberWord(age).split(/[ -]/).at(-1);
+  if (last === 'neuf') return 'neuv';
+  return AGE_LIAISON_WORDS.includes(last) ? 'liaison' : 'enchainement';
+}
+// marked puts ‿ on each liaison and enchaînement.
+function ageSentence({ age, subject }, marked = false) {
+  const { words, link } = AGE_SUBJECTS[subject];
+  const head = words.join(marked && link && link !== 'elision' ? '‿' : ' ');
+  const tail = ageLink(age) !== 'neuv' && marked ? '‿' : ' ';
+  return `${head} ${numberWord(age)}${tail}${age === 1 ? 'an' : 'ans'}`;
+}
+// One note per kind of link, the subject's first.
+function ageNotes(q, text) {
+  const kinds = [...new Set([AGE_SUBJECTS[q.subject].link, ageLink(q.age)].filter(Boolean))];
+  return kinds.flatMap((kind) => (kind === 'neuv' ? text.notes.neuv('ans') : text.notes[kind]()));
+}
+
 // Everything that differs per 題型 (LST-004). A new 題型 is added here.
 const QUESTION_TYPES = {
   date: {
@@ -269,10 +303,33 @@ const QUESTION_TYPES = {
       };
     },
   },
+  age: {
+    answerFields: ['age'],
+    showSpecialOnly: false,
+    showPriceSettings: false,
+    draw: (random) => ({ type: 'age', ...drawAge(random) }),
+    same: (a, b) => a.age === b.age && a.subject === b.subject,
+    spokenText: (q) => ageSentence(q),
+    // Same layout as 日期題, the French on its own line.
+    resultLines: (r, text) => ({ correct: [r.isCorrect ? r.correctAge : text.correctAnswer(r.correctAge)], fr: r.textFr }),
+    describe: (j, text) => ({
+      isCorrect: j.isCorrect,
+      message: j.isCorrect ? text.correct : text.wrong,
+      correctAge: text.age(j.question.age),
+      textFr: ageSentence(j.question, true),
+      pattern: ageLink(j.question.age),
+      patternNotes: ageNotes(j.question, text),
+      yourAnswer: j.isCorrect ? null : text.age(j.age),
+    }),
+  },
 };
 const isBlank = (v) => v === null || v === undefined || v === '' || Number.isNaN(v);
 
-export function createPractice({ random, speaker }) {
+// Timer port (BR-017): start() ticks once a second until stop(); each tick calls Practice's tick().
+const NO_TIMER = { start() {}, stop() {} };
+const TIME_LIMIT_SECONDS = { min: 3, max: 60 }; // A-032
+
+export function createPractice({ random, speaker, timer = NO_TIMER }) {
   let question = null;
   let judgement = null; // the checked answer, kept language-free; null while answering
   let error = null; // { fields, at, key }: key into the 介面語言's errors
@@ -284,7 +341,7 @@ export function createPractice({ random, speaker }) {
   let specialOnlyNotice = false;
   let questionId = 0; // bumps on every new question; the UI clears inputs when it changes
   let voicesLoaded = false;
-  let questionType = 'date'; // LST-004: 'date' | 'phone' | 'time' | 'price'
+  let questionType = 'date'; // LST-004: 'date' | 'phone' | 'time' | 'price' | 'age'
   let language = 'zh'; // 介面語言: 'zh' | 'fr'
   let currency = 'euro'; // 幣別 (LST-005): 'euro' | 'dollar'
   let priceRange = { min: 1, max: 999 }; // 金額區間, shared by both 幣別
@@ -294,6 +351,18 @@ export function createPractice({ random, speaker }) {
   let timeScope = 'hour'; // 時間題 範圍: 'hour' (只有時) | 'minute' (時和分)
   let timeColloquial = false; // 時和分 only: half the questions use 口語說法 (moins, et quart, et demie)
   let timeSettingsNotice = false;
+  let timeLimitOn = false; // 限時作答 (FLD-028), all 題型
+  let timeLimitSeconds = 10; // 秒數 (FLD-029)
+  let timeLimitError = false;
+  let timeLimitNotice = false;
+  let questionLimit = null; // this question's 秒數, fixed when it is first played; null: untimed
+  let played = false; // this question has been played (a new 限時作答 setting then waits for the next one)
+  let timeLeft = null; // 剩餘秒數 (FLD-030); null until the question is first read to the end
+
+  function stopCountdown() {
+    if (timeLeft !== null) timer.stop();
+    timeLeft = null;
+  }
 
   function drawQuestionUnlikePrevious() {
     const kind = QUESTION_TYPES[questionType];
@@ -303,6 +372,10 @@ export function createPractice({ random, speaker }) {
     while (question?.type === questionType && !kind.allowsRepeat?.(settings) && kind.same(question, drawn));
     question = drawn;
     questionId += 1;
+    stopCountdown();
+    played = false;
+    questionLimit = timeLimitOn ? timeLimitSeconds : null;
+    timeLimitNotice = false;
     priceRangeError = null; // a rejected 金額區間 is dropped; the fields show the range in use again
   }
 
@@ -311,6 +384,7 @@ export function createPractice({ random, speaker }) {
     speaker.stop();
     const kind = QUESTION_TYPES[questionType];
     speaker.speak(kind.spokenText(question), rate, { delayMs: kind.leadInMs ?? 0 });
+    played = true;
     playing = true;
     playError = false;
   }
@@ -348,11 +422,34 @@ export function createPractice({ random, speaker }) {
 
   // The answer passed the checks: score it and keep the judgement (details per 題型).
   function judge(isCorrect, details) {
+    stopCountdown();
     error = null;
     score.answered += 1;
     if (isCorrect) score.correct += 1;
     judgement = { isCorrect, question, ...details };
     return view();
+  }
+
+  // A-035: before the question is played a new 限時作答 setting applies to it at once, else from the next one.
+  function timeLimitChanged() {
+    if (judgement) return view();
+    if (!played) questionLimit = timeLimitOn ? timeLimitSeconds : null;
+    else if (timeLimitOn) timeLimitNotice = true;
+    return view();
+  }
+
+  // A time-up question is described as answered right, then marked wrong: no 「你的答案」 or 聽錯 lines.
+  function describe(kind, j, text) {
+    if (!j.timedOut) return kind.describe(j, text);
+    return {
+      ...kind.describe({ ...j, isCorrect: true }, text),
+      isCorrect: false,
+      timedOut: true,
+      message: text.timeUp,
+      yourAnswer: null,
+      wrongSegments: [],
+      wrongSegmentsText: null,
+    };
   }
 
   function phoneError(key) {
@@ -378,7 +475,7 @@ export function createPractice({ random, speaker }) {
     const hasVoice = speaker.hasFrenchVoice();
     const text = UI_TEXT[language];
     const kind = QUESTION_TYPES[questionType];
-    const result = checked ? kind.describe(judgement, text) : null;
+    const result = checked ? describe(kind, judgement, text) : null;
     const selectedPreset = (!customPriceRange && presetFor(priceRange)?.id) || 'custom';
     return {
       language,
@@ -404,6 +501,14 @@ export function createPractice({ random, speaker }) {
       timeColloquial,
       showTimeColloquial: timeScope === 'minute',
       timeSettingsNotice: timeSettingsNotice ? text.nextQuestionNotice : null,
+      timeLimitOn,
+      timeLimitSeconds,
+      timeLeft,
+      // 播放列 (A-033): waiting for the first read-through, then the seconds left.
+      timerStatus: questionLimit === null || checked ? null : (timeLeft === null ? text.timerWaiting : text.timeLeft(timeLeft)),
+      timerUrgent: timeLeft !== null && timeLeft <= 3,
+      timeLimitError: timeLimitError ? { fields: ['time-limit-seconds'], message: text.errors.timeLimitSeconds } : null,
+      timeLimitNotice: timeLimitNotice ? text.nextQuestionNotice : null,
       specialOnly,
       specialOnlyNotice: specialOnlyNotice ? text.nextQuestionNotice : null,
       questionId,
@@ -522,9 +627,48 @@ export function createPractice({ random, speaker }) {
       voicesLoaded = true;
       return view();
     },
+    // BR-017: the countdown starts when the question is first read to the end; a replay does not restart it.
     playbackEnded() {
       playing = false;
+      if (questionLimit !== null && timeLeft === null && !judgement) {
+        timeLeft = questionLimit;
+        timer.start();
+      }
       return view();
+    },
+    // One second of the 限時作答 countdown; at 0 an unchecked question is wrong (A-034).
+    tick() {
+      if (timeLeft === null || judgement) return view();
+      timeLeft -= 1;
+      if (timeLeft > 0) return view();
+      return judge(false, { timedOut: true, wrongSegments: [] });
+    },
+    // A-035: switching off stops the countdown at once.
+    setTimeLimit(on) {
+      on = Boolean(on);
+      if (on === timeLimitOn) return view();
+      timeLimitOn = on;
+      timeLimitError = false;
+      if (!on) {
+        stopCountdown();
+        if (!judgement) questionLimit = null;
+        timeLimitNotice = false;
+        return view();
+      }
+      return timeLimitChanged();
+    },
+    // A-032: a whole 3–60, else the old 秒數 stays.
+    setTimeLimitSeconds(value) {
+      const raw = String(value ?? '').trim();
+      const seconds = /^\d+$/.test(raw) ? Number(raw) : NaN;
+      if (!(seconds >= TIME_LIMIT_SECONDS.min && seconds <= TIME_LIMIT_SECONDS.max)) {
+        timeLimitError = true;
+        return view();
+      }
+      timeLimitError = false;
+      if (seconds === timeLimitSeconds) return view();
+      timeLimitSeconds = seconds;
+      return timeLimitOn ? timeLimitChanged() : view();
     },
     playbackFailed() {
       playing = false;
@@ -588,6 +732,17 @@ export function createPractice({ random, speaker }) {
       }
       const price = Number(amount.replace(/\s/g, ''));
       return judge(price === question.price, { price });
+    },
+    // 年齡題 only; ignored in another 題型. Blank or not a whole 1–99 is not judged.
+    checkAge(answer) {
+      if (judgement || questionType !== 'age') return view();
+      const raw = String(answer ?? '').trim();
+      if (raw === '' || !/^\d+$/.test(raw) || Number(raw) < 1 || Number(raw) > 99) {
+        error = { fields: ['age'], at: 'age', key: raw === '' ? 'ageBlank' : 'ageRange' };
+        return view();
+      }
+      const age = Number(raw);
+      return judge(age === question.age, { age });
     },
     // 日期題 only; ignored in another 題型.
     check(day, month) {

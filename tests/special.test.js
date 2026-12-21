@@ -62,15 +62,3 @@ test('view before checking does not reveal the pattern (US-004-A4)', () => {
   for (const leak of ['liaison', 'keepLe', '連音', '不省略', 'avril', '‿']) assert.ok(!json.includes(leak), leak);
 });
 
-test('about 1/3 of questions are special in normal mode', () => {
-  const p = createPractice({ random: Math.random, speaker: fakeSpeaker() });
-  p.start();
-  let special = 0;
-  const N = 3000;
-  for (let i = 0; i < N; i++) {
-    const r = p.check(1, 1).result;
-    if (r.pattern !== 'normal') special++;
-    p.next();
-  }
-  assert.ok(special / N > 0.28 && special / N < 0.39, String(special / N));
-});

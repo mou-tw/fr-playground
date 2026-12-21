@@ -48,8 +48,9 @@ test('rate defaults to normal; slow applies on the next play (US-002-A2, LST-003
   assert.equal(speaks(speaker)[2].rate, 'normal');
 });
 
-test('no French voice listed: warning shown but play still tries French (US-001-A6)', () => {
+test('no French voice listed: warning shown once voices loaded, but play still tries French (US-001-A6, BR-005)', () => {
   const { practice, speaker } = practiceOn(14, 7, { hasFrench: false });
+  assert.equal(practice.playbackEnded().voiceError, null); // voices still loading
   practice.voicesLoaded();
   const view = practice.play();
   assert.equal(view.canPlay, true);

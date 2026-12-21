@@ -56,3 +56,23 @@ export function pickTime(hour, minute, { colloquialOn = false, style = 'plain' }
   }
   return draws;
 }
+// Timer port fake: Practice calls start() when a 限時作答 countdown begins and stop() when it ends;
+// tests advance the countdown by calling practice.tick() themselves.
+export function fakeTimer() {
+  const calls = [];
+  return {
+    calls,
+    running: () => calls.at(-1) === 'start',
+    start: () => calls.push('start'),
+    stop: () => { if (calls.at(-1) === 'start') calls.push('stop'); },
+  };
+}
+// pickAge(20, 'Nous avons') makes the fake random source draw that 年齡題:
+// age = 1 + floor(r * 99), then the subject = AGE_SUBJECTS[floor(r * 8)].
+export const AGE_SUBJECTS = ["J'ai", 'Tu as', 'Il a', 'Elle a', 'Nous avons', 'Vous avez', 'Ils ont', 'Elles ont'];
+export function pickAge(age, subject = "J'ai") {
+  if (!Number.isInteger(age) || age < 1 || age > 99) throw new Error(`invalid age ${age}`);
+  const i = AGE_SUBJECTS.indexOf(subject);
+  if (i < 0) throw new Error(`unknown subject ${subject}`);
+  return [(age - 1 + 0.5) / 99, (i + 0.5) / AGE_SUBJECTS.length];
+}

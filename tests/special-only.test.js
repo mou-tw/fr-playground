@@ -49,7 +49,7 @@ test('switch on after checking: notice shown, takes effect next question (A-008)
   assert.notEqual(questionOf(p).pattern, 'normal');
 });
 
-test('switch off restores about 1 in 3 special (BR-004)', () => {
+test('switch off: about 1 in 3 questions are special again, as when it was never on (BR-004)', () => {
   const p = createPractice({ random: Math.random, speaker: fakeSpeaker() });
   p.start();
   p.setSpecialOnly(true);
